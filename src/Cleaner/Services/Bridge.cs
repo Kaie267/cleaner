@@ -113,6 +113,20 @@ public sealed class Bridge
             case "updates.upgrade":
                 return Pack(await UpdateManager.UpgradeAsync(S(a, "id")));
 
+            case "drivers.installed":
+                return await DriverManager.InstalledAsync();
+            case "drivers.scan":
+                return await DriverManager.ScanAsync();
+            case "drivers.install":
+            {
+                var r = await DriverManager.InstallAsync(S(a, "id"));
+                return new { r.ok, r.message, r.reboot };
+            }
+
+            case "open.nvidia":
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://www.nvidia.com/pl-pl/software/nvidia-app/") { UseShellExecute = true });
+                return true;
+
             case "disk.drives":
                 return DiskAnalyzer.Drives();
             case "disk.analyze":

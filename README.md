@@ -17,11 +17,11 @@ Przy pierwszym uruchomieniu SmartScreen może ostrzec, że plik jest nieznany (p
 | Dysk i duplikaty | co zajmuje miejsce, identyczne pliki (SHA-256) | analiza tylko czyta, duplikaty idą do Kosza i tylko z twoich folderów |
 | Przyspieszenie | programy w tle, tryb gry (plan zasilania „Wysoka wydajność”) | zamykanie jak kliknięcie X, bez zabijania procesów, programy systemowe ukryte, tryb gry przywraca poprzedni plan |
 | Autostart | włączanie i wyłączanie programów przy starcie | ten sam przełącznik co w Menedżerze zadań, wszystko odwracalne, sterowniki i Windows chronione |
-| Aktualizacje | aktualizacje programów przez winget (Microsoft) | każdą uruchamiasz sam, sterowniki pomijane |
+| Aktualizacje | programy przez winget (Microsoft), sterowniki przez Windows Update | każdą uruchamiasz sam; sterowniki tylko z Windows Update, z punktem przywracania; karta graficzna i BIOS pomijane |
 | Programy | odinstalowywanie | oryginalny deinstalator programu, punkt przywracania przed odinstalowaniem, sterowniki i narzędzia systemowe ukryte |
 | Harmonogram | automatyczne czyszczenie przez Harmonogram zadań Windows | tylko na zasilaczu, nigdy nie opróżnia Kosza |
 
-Czego Cleaner celowo **nie** robi: nie czyści rejestru, nie aktualizuje sterowników, nie usuwa plików na zawsze, nie wyłącza usług Windows.
+Czego Cleaner celowo **nie** robi: nie czyści rejestru, nie instaluje sterowników spoza Windows Update ani sterowników karty graficznej i BIOS-u, nie usuwa plików na zawsze, nie wyłącza usług Windows.
 
 Każda zmiana jest zapisywana w `%AppData%\Cleaner\log.txt`.
 

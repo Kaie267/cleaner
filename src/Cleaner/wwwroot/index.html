@@ -195,6 +195,7 @@ const S = {
   apps: null, appSort: "size", appQ: "", uninstalling: null,
   healthLoaded: false, updLoading: false,
   app: null, appBusy: false, appPct: 0,
+  updTab: "apps", drvInst: null, drvAvail: null, drvBusy: false, drvInstalling: null, drvDone: {}, drvShowAll: false,
 };
 
 // ---------------------------------------------------------------- navigation
@@ -212,7 +213,7 @@ function renderNav() {
   const badge = {
     clean: S.junk ? (junkTotal() > 0 ? fb(junkTotal()) : "") : "",
     startup: S.startup ? String(S.startup.filter(e => e.enabled && !e.protected).length || "") : "",
-    updates: S.updates ? String(S.updates.filter(u => !S.updDone[u.id]).length || "") : "",
+    updates: S.updates ? String((S.updates.filter(u => !S.updDone[u.id]).length + (S.drvAvail || []).filter(d => !d.blocked && !S.drvDone[d.id]).length) || "") : "",
   };
   $("#nav").innerHTML = NAV.map(n => `${n.grp ? `<div class="grp">${n.grp}</div>` : ""}
     <button class="nav ${S.view === n.id ? "on" : ""}" data-nav="${n.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.d}"/></svg>${n.label}<span class="badge">${esc(badge[n.id] || "")}</span></button>`).join("");
@@ -286,6 +287,7 @@ async function loadDrives() {
   try { S.drives = await api("disk.drives"); S.drive = (S.drives.find(d => d.system) || S.drives[0] || {}).root; } catch { S.drives = []; }
   rerender("disk");
 }
+async function loadDrvInstalled() { try { S.drvInst = await api("drivers.installed"); } catch (e) { S.drvInst = []; toast(e.message); } rerender("updates"); }
 async function loadApps() { S.apps = null; rerender("apps"); try { S.apps = await api("apps.list"); } catch (e) { S.apps = []; toast(e.message); } rerender("apps"); }
 async function loadHealth() {
   S.healthLoaded = true;
@@ -444,6 +446,18 @@ VIEWS.startup = () => {
 };
 
 VIEWS.updates = () => {
+  const tabApps = S.updTab !== "drivers";
+  const left = (S.updates || []).filter(u => !S.updDone[u.id]).length;
+  const drvLeft = (S.drvAvail || []).filter(d => !d.blocked && !S.drvDone[d.id]).length;
+  const head = `<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+    <div><h1>Aktualizacje</h1><p class="sub">${tabApps ? "Stare wersje programów mają dziury w zabezpieczeniach. Instalatory pochodzą od producentów." : "Sterowniki sprawdzam i instaluję tylko przez Windows Update, czyli wersje, które Microsoft i Lenovo dopuścili do tego laptopa."}</p></div>
+    ${tabApps ? `<div style="display:flex;gap:10px"><button class="btn" style="height:50px;padding:0 18px" data-act="loadUpdates" ${S.updLoading ? "disabled" : ""}>Sprawdź ponownie</button>
+    <button class="cta" data-act="upgradeAll" ${!left || S.updAllBusy ? "disabled" : ""}>${S.updAllBusy ? spin + " Aktualizuję…" : "Aktualizuj wszystko" + (left ? " (" + left + ")" : "")}</button></div>`
+    : `<button class="cta" data-act="drvScan" ${S.drvBusy ? "disabled" : ""}>${S.drvBusy ? spin + " Skanuję…" : S.drvAvail ? "Skanuj ponownie" : "Skanuj sterowniki"}</button>`}</header>
+  <div class="tabs" style="align-self:flex-start"><button class="tab ${tabApps ? "on" : ""}" data-act="updTab" data-t="apps">Programy <span class="num" style="font-size:12px;opacity:.7">${S.updates ? left : ""}</span></button><button class="tab ${tabApps ? "" : "on"}" data-act="updTab" data-t="drivers">Sterowniki <span class="num" style="font-size:12px;opacity:.7">${S.drvAvail ? drvLeft : ""}</span></button></div>`;
+  return head + (tabApps ? updatesApps() : updatesDrivers());
+};
+function updatesApps() {
   let body;
   if (S.updLoading || S.updates == null) body = `<div class="empty">${spin}<div style="margin-top:8px">Sprawdzam wersje programów. To może potrwać do minuty.</div></div>`;
   else if (S.wingetOk === false) body = `<div class="empty">Na tym komputerze brakuje „Instalatora aplikacji” Microsoft (winget). Zainstaluj go ze Sklepu Microsoft, a aktualizacje zaczną działać.</div>`;
@@ -455,14 +469,42 @@ VIEWS.updates = () => {
       ${done ? `<span style="color:#0F7A47;font-weight:600;display:inline-flex;gap:6px;align-items:center">${svgI("M4 12.5l5 5L20 6.5")} ${esc(done)}</span>`
         : `<button class="btn" data-act="upgrade" data-id="${esc(u.id)}" ${busy || S.updAllBusy ? "disabled" : ""}>${busy ? spin + " Aktualizuję…" : "Aktualizuj"}</button>`}</div>`;
   }).join("");
-  const left = (S.updates || []).filter(u => !S.updDone[u.id]).length;
-  return `<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
-    <div><h1>Aktualizacje</h1><p class="sub">Stare wersje programów mają dziury w zabezpieczeniach. Instalatory pochodzą od producentów.</p></div>
-    <div style="display:flex;gap:10px"><button class="btn" style="height:50px;padding:0 18px" data-act="loadUpdates" ${S.updLoading ? "disabled" : ""}>Sprawdź ponownie</button>
-    <button class="cta" data-act="upgradeAll" ${!left || S.updAllBusy ? "disabled" : ""}>${S.updAllBusy ? spin + " Aktualizuję…" : "Aktualizuj wszystko" + (left ? " (" + left + ")" : "")}</button></div></header>
-  <section class="card" style="overflow:hidden">${body}</section>
-  <p class="note">Każdą aktualizację uruchamiasz sam. Sterowników Cleaner nie rusza. Zła wersja sterownika potrafi popsuć obraz, dźwięk albo Wi-Fi, więc zostaw je Windows Update i aplikacji NVIDIA.</p>`;
-};
+  return `<section class="card" style="overflow:hidden">${body}</section><p class="note">Każdą aktualizację uruchamiasz sam.</p>`;
+}
+function age(date) {
+  if (!date) return "";
+  const y = (Date.now() - new Date(date).getTime()) / (365.25 * 864e5);
+  return y < 1 ? "mniej niż rok" : y < 2 ? "ponad rok" : Math.floor(y) + (Math.floor(y) < 5 ? " lata" : " lat");
+}
+function updatesDrivers() {
+  let avail;
+  if (S.drvBusy && !S.drvAvail) avail = `<div class="empty">${spin}<div style="margin-top:8px">Pytam Windows Update o sterowniki dla tego laptopa. To trwa zwykle 1–3 minuty.</div></div>`;
+  else if (!S.drvAvail) avail = `<div class="empty">Kliknij „Skanuj sterowniki”. Skanowanie niczego nie zmienia.</div>`;
+  else if (!S.drvAvail.length) avail = `<div class="empty">${svgI("M4 12.5l5 5L20 6.5", "#0F7A47")}<div style="margin-top:6px">Windows Update nie ma nowszych sterowników dla tego laptopa. Wszystko jest aktualne.</div></div>`;
+  else avail = S.drvAvail.map(d => {
+    const done = S.drvDone[d.id], busy = S.drvInstalling === d.id;
+    const action = d.blocked ? `<span class="muted" style="font-size:12px;max-width:220px;text-align:right;white-space:normal">${esc(d.blockReason)}</span>`
+      : done ? `<span style="color:#0F7A47;font-weight:600;display:inline-flex;gap:6px;align-items:center">${svgI("M4 12.5l5 5L20 6.5")} ${esc(done)}</span>`
+      : `<button class="btn" data-act="drvInstall" data-id="${esc(d.id)}" ${S.drvInstalling ? "disabled" : ""}>${busy ? spin + " Instaluję…" : "Zainstaluj"}</button>`;
+    return `<div class="row" style="grid-template-columns:40px minmax(0,1fr) auto;opacity:${d.blocked ? .7 : 1}">${letterIco(d.manufacturer || d.title)}
+      <span style="min-width:0"><span class="nm">${esc(d.model || d.title)}</span><span class="nt">${esc([d.class, d.manufacturer, d.date ? "wersja z " + d.date : "", d.size ? fb(d.size) : ""].filter(Boolean).join(" · "))}</span></span>${action}</div>`;
+  }).join("");
+  const inst = S.drvInst;
+  const gpu = (inst || []).find(d => d.class === "Karta graficzna" && /nvidia/i.test(d.provider + d.device));
+  const oldOnes = (inst || []).slice(0, S.drvShowAll ? 999 : 8);
+  return `<section class="card" style="overflow:hidden">
+    <div style="padding:18px 20px"><h2>Aktualizacje z Windows Update</h2><div class="muted" style="font-size:13px;margin-top:4px">Przed instalacją Cleaner robi punkt przywracania. Jeśli coś przestanie działać, cofniesz zmianę w „Harmonogramie”.</div></div>${avail}</section>
+  ${gpu ? `<section class="card" style="padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
+    <div style="min-width:0;flex:1 1 300px"><h2>${esc(gpu.device)}</h2><div class="muted" style="font-size:13px;margin-top:4px">Wersja ${esc(gpu.version)}${gpu.date ? ", z " + esc(gpu.date) : ""}. Najnowsze sterowniki do gier daje aplikacja NVIDIA (bezpłatna, od producenta karty).</div></div>
+    <button class="btn" data-act="openNvidia">Otwórz stronę NVIDIA app</button></section>` : ""}
+  <section class="card" style="overflow:hidden">
+    <div style="padding:18px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><h2>Zainstalowane sterowniki</h2><span class="muted" style="font-size:13px">od najstarszych · tylko podgląd</span></div>
+    ${inst == null ? `<div class="empty">${spin}</div>` : !inst.length ? `<div class="empty">Brak danych.</div>`
+      : oldOnes.map(d => `<div class="row" style="grid-template-columns:minmax(0,1fr) 140px 120px"><span style="min-width:0"><span class="nm">${esc(d.device)}</span><span class="nt">${esc(d.class + " · " + d.provider + " · " + d.version)}</span></span><span class="muted num">${esc(d.date || "")}</span><span class="r" style="font-size:13px;color:${d.date && (Date.now() - new Date(d.date)) > 3 * 365 * 864e5 ? "#B86E00" : "#5B6573"}">${esc(age(d.date))}</span></div>`).join("")
+        + (inst.length > 8 ? `<div style="padding:12px 20px;border-top:1px solid #E6E9EE"><button class="btn" data-act="drvAll">${S.drvShowAll ? "Pokaż mniej" : "Pokaż wszystkie (" + inst.length + ")"}</button></div>` : "")}
+  </section>
+  <p class="note">Stary sterownik nie zawsze znaczy zły: jeśli urządzenie działa, a Windows Update nie ma nowszego, zostaw go. Cleaner nigdy nie instaluje sterowników z nieznanych stron, sterowników karty graficznej ani BIOS-u.</p>`;
+}
 
 const CAT_COLOR = { "Gry i programy": "#4A4FC4", "Wideo": "#A0368F", "Zdjęcia": "#D0679C", "Muzyka": "#11788A", "Dokumenty": "#2563C9", "Archiwa i instalatory": "#F0A033", "Inne": "#9AA3AE" };
 VIEWS.disk = () => {
@@ -547,7 +589,7 @@ VIEWS.settings = () => {
     <div class="row" style="grid-template-columns:minmax(0,1fr) auto;padding-left:24px;padding-right:24px">
       <span><span class="nm">Przywracanie systemu</span><span class="nt">Otwiera narzędzie Windows do cofania zmian</span></span><button class="btn" data-act="restoreOpen">Otwórz</button></div>
   </section>
-  <p class="note">Czego Cleaner celowo nie robi: nie czyści rejestru, nie aktualizuje sterowników, nie usuwa plików na zawsze (duplikaty idą do Kosza), nie wyłącza elementów Windows i sterowników. Dziennik zmian: %AppData%\\Cleaner\\log.txt</p>`;
+  <p class="note">Czego Cleaner celowo nie robi: nie czyści rejestru, nie instaluje sterowników spoza Windows Update (ani karty graficznej, ani BIOS-u), nie usuwa plików na zawsze (duplikaty idą do Kosza), nie wyłącza elementów Windows i sterowników. Dziennik zmian: %AppData%\\Cleaner\\log.txt</p>`;
 };
 
 // ---------------------------------------------------------------- actions
@@ -621,6 +663,21 @@ const ACT = {
   async schedSave() { await saveSched(S.settings.schedule === "off" ? "week" : S.settings.schedule); },
   async restoreToggle() { const v = !S.settings.restorePointBeforeUninstall; await api("settings.restorePoint", { on: v }); S.settings.restorePointBeforeUninstall = v; rerender("settings"); },
   restoreOpen() { api("restore.open").catch(() => {}); },
+  updTab(el) { S.updTab = el.dataset.t; rerender("updates"); if (S.updTab === "drivers" && !S.drvInst) loadDrvInstalled(); },
+  async drvScan() {
+    S.drvBusy = true; rerender("updates");
+    try { S.drvAvail = await api("drivers.scan"); } catch (e) { toast(e.message); }
+    S.drvBusy = false; rerender("updates");
+  },
+  async drvInstall(el) {
+    const d = S.drvAvail.find(x => x.id === el.dataset.id); if (!d) return;
+    if (!await confirmBox("Zainstalować sterownik?", `${esc(d.model || d.title)} z Windows Update. Najpierw powstanie punkt przywracania. Instalacja może potrwać kilka minut, a ekran albo dźwięk mogą na chwilę zniknąć.`, "Zainstaluj")) return;
+    S.drvInstalling = d.id; rerender("updates");
+    try { const r = await api("drivers.install", { id: d.id }); toast(r.message); if (r.ok) S.drvDone[d.id] = r.reboot ? "wymaga restartu" : "zainstalowano"; } catch (e) { toast(e.message); }
+    S.drvInstalling = null; rerender("updates");
+  },
+  drvAll() { S.drvShowAll = !S.drvShowAll; rerender("updates"); },
+  openNvidia() { api("open.nvidia").catch(() => {}); },
   async updInstall() {
     if (S.appBusy) return; S.appBusy = true; S.appPct = 0; renderUpd(); rerender("main");
     try { const r = await api("update.install"); toast(r.message); if (r.ok) return; } catch (e) { toast(e.message); }

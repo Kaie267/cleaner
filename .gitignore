@@ -1,0 +1,8 @@
+bin/
+obj/
+out/
+check/
+test/
+t/
+*.user
+icon-preview.png

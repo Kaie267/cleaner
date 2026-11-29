@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Cleaner</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#EEF1F4;color:#15191E;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;user-select:none}
+button{font-family:inherit;font-size:inherit;color:inherit}
+input{font-family:inherit}
+#app{display:flex;height:100vh}
+aside{width:240px;flex:none;background:#1A1F25;display:flex;flex-direction:column;gap:20px;padding:20px 12px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:#17914F;display:flex;align-items:center;justify-content:center}
+.brand b{font-size:19px;color:#fff;letter-spacing:-.01em;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.brand .pro{font-size:10px;font-weight:700;color:#1A1F25;background:#7FE0A8;padding:2px 6px;border-radius:4px}
+nav{display:flex;flex-direction:column;gap:2px}
+.grp{font-size:11px;font-weight:600;letter-spacing:.06em;color:#8A94A1;padding:14px 14px 6px}
+.nav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:42px;padding:0 14px;border-radius:10px;font-weight:500;color:#A9B1BC;cursor:pointer}
+.nav:hover{background:#262C34;color:#fff}
+.nav.on{background:#2A313A;color:#fff}
+.nav svg{flex:none;stroke:#8A94A1}
+.nav.on svg{stroke:#7FE0A8}
+.nav .badge{margin-left:auto;font-size:12px;background:#3A2A12;color:#F6B95C;padding:2px 7px;border-radius:10px;font-variant-numeric:tabular-nums}
+.nav .badge:empty{display:none}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:12px;padding:14px;background:#222830;border-radius:12px;font-size:12px;color:#A9B1BC}
+.side-foot .v{color:#fff}
+.bar{height:6px;background:#343B45;border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px}
+main{flex:1;min-width:0;overflow-y:auto;padding:30px 40px 48px}
+.wrap{max-width:940px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+h2{margin:0;font-size:16px;font-weight:600}
+.sub{margin:6px 0 0;font-size:15px;color:#5B6573;line-height:1.45}
+.muted{color:#5B6573}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(21,25,30,.06)}
+.hero{padding:28px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:32px}
+.hero .txt{flex:1 1 300px;min-width:0}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.04em}
+.k-warn{color:#B86E00}.k-ok{color:#0F7A47}.k-bad{color:#C23A2E}
+.hero h1{margin-top:6px;line-height:1.15}
+.cta{all:unset;box-sizing:border-box;cursor:pointer;height:50px;padding:0 28px;border-radius:12px;background:#17914F;color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:10px}
+.cta:hover{background:#127A42}
+.cta.dark{background:#15191E}.cta.dark:hover{background:#2E353E}
+.cta[disabled]{opacity:.5;pointer-events:none}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;height:36px;padding:0 14px;border-radius:10px;border:1px solid #CFD5DD;background:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#15191E}
+.btn.danger:hover{border-color:#C23A2E;color:#C23A2E}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.cta:focus-visible,.btn:focus-visible,.nav:focus-visible,.row:focus-visible,.tab:focus-visible,.tile:focus-visible{outline:2px solid #1FA463;outline-offset:2px}
+.row{display:grid;align-items:center;gap:16px;min-height:62px;padding:9px 20px;border-top:1px solid #E6E9EE}
+button.row{all:unset;box-sizing:border-box;display:grid;align-items:center;gap:16px;width:100%;min-height:62px;padding:9px 20px;border-top:1px solid #E6E9EE;cursor:pointer}
+button.row:hover{background:#F7F9FB}
+.head{display:grid;gap:16px;padding:14px 20px;font-size:12px;font-weight:600;color:#5B6573;letter-spacing:.04em}
+.ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none}
+.nm{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt{display:block;font-size:13px;color:#5B6573;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.r{text-align:right}
+.sw{width:40px;height:24px;border-radius:12px;background:#C9CFD7;position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.sw.on{background:#17914F}.sw.on::after{left:19px}
+.sw.lock{opacity:.4}
+.tabs{display:inline-flex;gap:4px;background:#E2E6EB;padding:4px;border-radius:12px;flex-wrap:wrap}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:0 16px;border-radius:9px;font-weight:600;color:#5B6573;display:inline-flex;align-items:center;gap:8px}
+.tab.on{background:#fff;color:#15191E}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.tile{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:20px;cursor:pointer;background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(21,25,30,.06)}
+.tile:hover{box-shadow:0 0 0 2px #17914F}
+.tile .big{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.mini{height:4px;background:#E6E9EE;border-radius:2px;overflow:hidden;margin-top:6px}
+.mini>i{display:block;height:100%;border-radius:2px}
+.note{font-size:13px;color:#5B6573;line-height:1.5;margin:0}
+.banner{border-radius:12px;padding:14px 18px;font-size:14px;font-weight:500;line-height:1.45}
+.b-ok{background:#DDF5E8;color:#0A5C35}.b-warn{background:#FDEFD9;color:#7A4800}.b-info{background:#E3EEFD;color:#1B4A99}
+.spin{width:18px;height:18px;border:2.5px solid #CFD5DD;border-top-color:#17914F;border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block;flex:none}
+.cta .spin{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{padding:28px 20px;text-align:center;color:#5B6573;font-size:14px}
+.pill{all:unset;box-sizing:border-box;cursor:pointer;min-height:42px;padding:0 16px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;border:1px solid #CFD5DD;background:#fff}
+.pill.on{background:#15191E;color:#fff;border-color:#15191E}
+.search{height:40px;border:1px solid #CFD5DD;border-radius:10px;padding:0 12px;font-size:14px;background:#fff;min-width:220px;outline:none;user-select:text}
+.search:focus{border-color:#17914F}
+.stack{display:flex;height:20px;border-radius:6px;overflow:hidden;background:#E6E9EE}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.dot{width:10px;height:10px;border-radius:3px;flex:none;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:#15191E;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;transition:all .2s;pointer-events:none;max-width:560px;text-align:center;z-index:20}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#modal{position:fixed;inset:0;background:rgba(21,25,30,.45);display:none;align-items:center;justify-content:center;z-index:30}
+#modal.show{display:flex}
+#modal .box{background:#fff;border-radius:16px;padding:24px;width:min(460px,92vw);display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#modal .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.grp-files{padding:0 20px 12px 76px;display:flex;flex-direction:column;gap:4px}
+.fl{display:flex;gap:10px;align-items:center;font-size:13px;color:#5B6573;min-height:24px}
+.fl a{color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.fl a:hover{color:#15191E;text-decoration:underline}
+.tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;flex:none}
+.t-keep{background:#DDF5E8;color:#0A5C35}.t-del{background:#FCE4E2;color:#9A2A20}
+.chk{width:18px;height:18px;border-radius:5px;border:1.5px solid #15191E;display:flex;align-items:center;justify-content:center;flex:none}
+.chk.on{background:#15191E}
+</style>
+</head>
+<body>
+<div id="app">
+<aside>
+  <div class="brand">
+    <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6M12.5 5.5l6 6L11 19H5v-6z"/><path d="M5 19l-2 2"/></svg></span>
+    <b>Cleaner</b><span class="pro">PRO</span>
+  </div>
+  <nav id="nav"></nav>
+  <div class="side-foot">
+    <div id="sf-sched">Automatyczne czyszczenie: wyłączone</div>
+    <div>
+      <div style="display:flex;justify-content:space-between"><span>Dysk systemowy</span><span class="v num" id="sf-free">…</span></div>
+      <div class="bar" style="margin-top:6px"><i id="sf-bar" style="width:0;background:#7FE0A8"></i></div>
+    </div>
+  </div>
+</aside>
+<main id="view"></main>
+</div>
+<div id="toast"></div>
+<div id="modal"><div class="box" id="modal-box"></div></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- bridge
+const pending = new Map(); let seq = 0; const listeners = {};
+const hasHost = !!(window.chrome && window.chrome.webview);
+function api(cmd, args) {
+  return new Promise((res, rej) => {
+    if (!hasHost) { rej(new Error("Brak programu")); return; }
+    const id = ++seq; pending.set(id, { res, rej });
+    window.chrome.webview.postMessage({ id, cmd, args: args || {} });
+  });
+}
+if (hasHost) window.chrome.webview.addEventListener("message", e => {
+  const m = e.data;
+  if (m.event) { (listeners[m.event] || []).forEach(f => f(m.data)); return; }
+  const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+  m.ok ? p.res(m.data) : p.rej(new Error(m.error || "Błąd"));
+});
+function on(evt, f) { (listeners[evt] = listeners[evt] || []).push(f); }
+
+// ---------------------------------------------------------------- helpers
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function fb(b) {
+  b = Number(b) || 0;
+  // binary units, so numbers match what Windows Explorer shows
+  const K = 1024, M = K * K, G = M * K, T = G * K;
+  if (b >= T) return (b / T).toFixed(2).replace(".", ",") + " TB";
+  if (b >= G) return (b / G).toFixed(1).replace(".", ",") + " GB";
+  if (b >= M) return Math.round(b / M) + " MB";
+  if (b >= K) return Math.round(b / K) + " KB";
+  return b + " B";
+}
+const n0 = n => Number(n || 0).toLocaleString("pl-PL");
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); }
+function confirmBox(title, text, okLabel, danger) {
+  return new Promise(res => {
+    $("#modal-box").innerHTML = `<h2>${esc(title)}</h2><p class="note" style="font-size:14px">${text}</p>
+      <div class="acts"><button class="btn" id="m-no">Anuluj</button><button class="cta ${danger ? "dark" : ""}" style="height:40px;padding:0 18px" id="m-yes">${esc(okLabel)}</button></div>`;
+    $("#modal").classList.add("show");
+    const done = v => { $("#modal").classList.remove("show"); res(v); };
+    $("#m-no").onclick = () => done(false); $("#m-yes").onclick = () => done(true);
+  });
+}
+function ring(frac, color, top, mid, size) {
+  size = size || 132; const r = size / 2 - 10, C = 2 * Math.PI * r, c = size / 2;
+  const dash = (C * Math.max(0, Math.min(1, frac))).toFixed(1);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(top + " " + mid)}">
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#E6E9EE" stroke-width="12"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})" style="transition:stroke-dasharray .5s"/>
+    <text x="${c}" y="${c - 6}" text-anchor="middle" font-size="13" fill="#5B6573" font-family="Segoe UI">${esc(top)}</text>
+    <text x="${c}" y="${c + 18}" text-anchor="middle" font-size="${size > 150 ? 40 : 22}" font-weight="700" fill="#15191E" font-family="Segoe UI">${esc(mid)}</text></svg>`;
+}
+const swHtml = (on, lock) => `<span class="sw ${on ? "on" : ""} ${lock ? "lock" : ""}"></span>`;
+const spin = `<span class="spin"></span>`;
+const PALETTE = [["#E3EEFD", "#2563C9"], ["#FDEFD9", "#B86E00"], ["#DDF5E8", "#0F7A47"], ["#E7E9FB", "#4A4FC4"], ["#F6E3F3", "#A0368F"], ["#FCE4E2", "#C23A2E"], ["#E0F3F6", "#11788A"], ["#ECEEF1", "#15191E"]];
+function tint(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function letterIco(name) { const [bg, fg] = tint(name); const l = (String(name).match(/[A-Za-zÀ-ž0-9]/) || ["?"])[0].toUpperCase(); return `<span class="ico" style="background:${bg};color:${fg}">${esc(l)}</span>`; }
+const svgI = (d, color) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color || "currentColor"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+
+// ---------------------------------------------------------------- state
+const S = {
+  view: "main", sys: null, settings: null,
+  junk: null, junkSel: new Set(), junkBusy: false, junkResult: null,
+  startup: null, updates: null, wingetOk: null, updBusy: {}, updDone: {}, updAllBusy: false,
+  procs: null, game: false, gameBusy: false, closing: {},
+  drives: null, drive: null, analysis: null, anBusy: false, anProg: 0,
+  dups: null, dupBusy: false, dupProg: 0, dupSel: new Set(), dupResult: null,
+  apps: null, appSort: "size", appQ: "", uninstalling: null,
+  healthLoaded: false, updLoading: false,
+};
+
+// ---------------------------------------------------------------- navigation
+const NAV = [
+  { id: "main", label: "Kontrola stanu", d: "M3 12h4l3-8 4 16 3-8h4" },
+  { id: "clean", grp: "SPRZĄTANIE", label: "Czyszczenie", d: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" },
+  { id: "disk", label: "Dysk i duplikaty", d: "M21 12a9 9 0 1 1-9-9v9zM15 3.5A9 9 0 0 1 20.5 9H15z" },
+  { id: "speed", grp: "SZYBKOŚĆ", label: "Przyspieszenie", d: "M13 3L4 14h7l-1 7 9-11h-7z" },
+  { id: "startup", label: "Autostart", d: "M12 3v8M6.3 7.5a8 8 0 1 0 11.4 0" },
+  { id: "updates", grp: "BEZPIECZEŃSTWO", label: "Aktualizacje", d: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" },
+  { id: "apps", grp: "NARZĘDZIA", label: "Programy", d: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
+  { id: "settings", label: "Harmonogram", d: "M8 3v3M16 3v3M4 7h16v13H4zM4 11h16" },
+];
+function renderNav() {
+  const badge = {
+    clean: S.junk ? (junkTotal() > 0 ? fb(junkTotal()) : "") : "",
+    startup: S.startup ? String(S.startup.filter(e => e.enabled && !e.protected).length || "") : "",
+    updates: S.updates ? String(S.updates.filter(u => !S.updDone[u.id]).length || "") : "",
+  };
+  $("#nav").innerHTML = NAV.map(n => `${n.grp ? `<div class="grp">${n.grp}</div>` : ""}
+    <button class="nav ${S.view === n.id ? "on" : ""}" data-nav="${n.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${n.d}"/></svg>${n.label}<span class="badge">${esc(badge[n.id] || "")}</span></button>`).join("");
+}
+function go(v) { S.view = v; renderNav(); render(); $("main").scrollTop = 0; enter(v); }
+function render() { const f = VIEWS[S.view]; $("#view").innerHTML = `<div class="wrap">${f()}</div>`; }
+function rerender(v) { if (!v || S.view === v) render(); renderNav(); }
+
+// first-visit loaders
+function enter(v) {
+  if (v === "main" && !S.healthLoaded) loadHealth();
+  if (v === "clean" && !S.junk && !S.junkBusy) scanJunk();
+  if (v === "startup" && !S.startup) loadStartup();
+  if (v === "updates" && !S.updates && !S.updLoading) loadUpdates();
+  if (v === "speed" && !S.procs) loadProcs();
+  if (v === "disk" && !S.drives) loadDrives();
+  if (v === "apps" && !S.apps) loadApps();
+  if (v === "settings" && !S.settings) loadSettings();
+}
+
+// ---------------------------------------------------------------- loaders
+async function loadSys() {
+  try { S.sys = await api("sysinfo"); } catch { return; }
+  const s = S.sys; const usedPct = s.sysTotal ? (1 - s.sysFree / s.sysTotal) : 0;
+  $("#sf-free").textContent = fb(s.sysFree) + " wolne";
+  $("#sf-bar").style.width = (usedPct * 100).toFixed(0) + "%";
+  $("#sf-bar").style.background = usedPct > 0.9 ? "#F0A033" : "#7FE0A8";
+  if (S.view === "main") { const el = $("#live"); if (el) el.outerHTML = liveHtml(); }
+}
+async function loadSettings() {
+  try { S.settings = await api("settings.get"); } catch { return; }
+  const map = { off: "wyłączone", day: "codziennie", week: "co tydzień (pt)", month: "co miesiąc" };
+  $("#sf-sched").innerHTML = `Automatyczne czyszczenie:<br><span class="v">${map[S.settings.schedule] || "wyłączone"}${S.settings.schedule !== "off" ? ", " + esc(S.settings.scheduleTime) : ""}</span>`;
+  rerender("settings"); rerender("main");
+}
+async function scanJunk() {
+  S.junkBusy = true; S.junkResult = null; rerender("clean");
+  try {
+    S.junk = await api("junk.scan");
+    S.junkSel = new Set(S.junk.filter(j => j.on).map(j => j.id));
+  } catch (e) { toast("Skanowanie nie powiodło się: " + e.message); }
+  S.junkBusy = false; rerender("clean"); rerender("main");
+}
+const junkTotal = () => (S.junk || []).filter(j => S.junkSel.has(j.id)).reduce((a, j) => a + j.bytes, 0);
+async function loadStartup() { try { S.startup = await api("startup.list"); } catch (e) { toast(e.message); S.startup = []; } rerender("startup"); rerender("main"); }
+async function loadUpdates() {
+  S.updLoading = true; rerender("updates");
+  try {
+    S.wingetOk = await api("updates.available");
+    S.updates = S.wingetOk ? await api("updates.list") : [];
+  } catch (e) { S.updates = []; toast(e.message); }
+  S.updLoading = false; rerender("updates"); rerender("main");
+}
+async function loadProcs() {
+  S.procs = null; rerender("speed");
+  try { [S.procs, S.game] = await Promise.all([api("proc.list"), api("game.get")]); } catch (e) { S.procs = []; toast(e.message); }
+  rerender("speed");
+}
+async function loadDrives() {
+  try { S.drives = await api("disk.drives"); S.drive = (S.drives.find(d => d.system) || S.drives[0] || {}).root; } catch { S.drives = []; }
+  rerender("disk");
+}
+async function loadApps() { S.apps = null; rerender("apps"); try { S.apps = await api("apps.list"); } catch (e) { S.apps = []; toast(e.message); } rerender("apps"); }
+async function loadHealth() {
+  S.healthLoaded = true;
+  if (!S.junk && !S.junkBusy) scanJunk();
+  if (!S.startup) loadStartup();
+  if (!S.updates && !S.updLoading) loadUpdates();
+}
+
+// ---------------------------------------------------------------- views
+const VIEWS = {};
+
+VIEWS.main = () => {
+  const ready = S.junk && S.startup && S.updates && S.sys;
+  const junk = S.junk ? junkTotal() : null;
+  const st = S.startup ? S.startup.filter(e => e.enabled && !e.protected).length : null;
+  const up = S.updates ? S.updates.filter(u => !S.updDone[u.id]).length : null;
+  const freePct = S.sys && S.sys.sysTotal ? S.sys.sysFree / S.sys.sysTotal : null;
+  let score = 100, issues = 0;
+  if (junk != null) { const g = junk / 1073741824; score -= Math.min(30, Math.round(g * 4)); if (g >= 0.5) issues++; }
+  if (st != null) { score -= Math.min(20, Math.max(0, st - 5) * 2); if (st > 5) issues++; }
+  if (up != null) { score -= Math.min(20, up * 3); if (up > 0) issues++; }
+  if (freePct != null) { if (freePct < 0.1) { score -= 20; issues++; } else if (freePct < 0.2) { score -= 10; issues++; } }
+  score = Math.max(0, score);
+  const color = score >= 85 ? "#17914F" : score >= 60 ? "#F0A033" : "#C23A2E";
+  const kicker = !ready ? `<div class="kicker muted">SPRAWDZAM KOMPUTER…</div>`
+    : score >= 85 ? `<div class="kicker k-ok">STAN KOMPUTERA: ŚWIETNY</div>`
+    : score >= 60 ? `<div class="kicker k-warn">STAN KOMPUTERA: ŚREDNI</div>` : `<div class="kicker k-bad">STAN KOMPUTERA: WYMAGA UWAGI</div>`;
+  const title = !ready ? "Chwilę, przeglądam śmieci, autostart i aktualizacje"
+    : issues === 0 ? "Wszystko w porządku" : `Znalazłem ${issues} ${issues === 1 ? "rzecz, która spowalnia" : "rzeczy, które spowalniają"} komputer`;
+  const last = S.settings && S.settings.lastClean ? `Ostatnie czyszczenie: ${new Date(S.settings.lastClean).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" })} · ${fb(S.settings.lastCleanBytes)}` : "";
+  const tile = (go, bg, fg, d, label, value, state, warn) => `<button class="tile" data-nav="${go}">
+      <span class="ico" style="background:${bg};color:${fg}">${svgI(d)}</span>
+      <span><span class="muted" style="display:block">${label}</span><span class="big num" style="display:block">${value}</span></span>
+      <span style="font-size:13px;font-weight:500;color:${warn ? "#B86E00" : "#0F7A47"}">${state}</span></button>`;
+  return `
+  <section class="card hero">
+    ${ring(ready ? score / 100 : 0, color, "ocena", ready ? String(score) : "…", 168)}
+    <div class="txt">${kicker}
+      <h1>${title}</h1>
+      <p class="sub">${esc(S.sys ? S.sys.computer + " · " + S.sys.windows : "")}${last ? "<br>" + esc(last) : ""}</p>
+      <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap">
+        <button class="cta" data-act="quickClean" ${!S.junk || S.junkBusy || junk === 0 ? "disabled" : ""}>${S.junkBusy ? spin + " Czyszczę…" : "Wyczyść śmieci" + (junk ? " (" + fb(junk) + ")" : "")}</button>
+        <button class="btn" style="height:50px;padding:0 18px" data-act="recheck">Sprawdź ponownie</button>
+      </div>
+    </div>
+  </section>
+  <div class="tiles">
+    ${tile("clean", "#FDEFD9", "#B86E00", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z", "Śmieci do usunięcia", junk == null ? "…" : fb(junk), junk == null ? "sprawdzam" : junk > 5e8 ? "do wyczyszczenia" : "czysto", junk > 5e8)}
+    ${tile("startup", "#E7E9FB", "#4A4FC4", "M12 3v8M6.3 7.5a8 8 0 1 0 11.4 0", "Programy przy starcie", st == null ? "…" : st, st == null ? "sprawdzam" : st > 5 ? "warto przejrzeć" : "w porządku", st > 5)}
+    ${tile("updates", "#E3EEFD", "#2563C9", "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5", "Do aktualizacji", up == null ? "…" : up, up == null ? "sprawdzam (to trwa chwilę)" : up > 0 ? "programy do aktualizacji" : "wszystko aktualne", up > 0)}
+    ${tile("disk", "#E0F3F6", "#11788A", "M21 12a9 9 0 1 1-9-9v9z", "Wolne na dysku systemowym", S.sys ? fb(S.sys.sysFree) : "…", freePct == null ? "" : freePct < 0.2 ? "mało miejsca" : "dużo miejsca", freePct != null && freePct < 0.2)}
+  </div>
+  ${liveHtml()}`;
+};
+function liveHtml() {
+  const s = S.sys; if (!s) return `<section class="card" id="live" style="padding:22px 24px"><span class="muted">Ładuję dane na żywo…</span></section>`;
+  const ram = s.ramTotal ? s.ramUsed / s.ramTotal : 0;
+  const cell = (label, val, frac, color) => `<div><div class="muted" style="font-size:12px">${label}</div><div class="num" style="font-size:20px;font-weight:600;margin-top:2px">${val}</div><div class="mini" style="margin-top:8px"><i style="width:${(frac * 100).toFixed(0)}%;background:${color}"></i></div></div>`;
+  return `<section class="card" id="live" style="padding:22px 24px;display:flex;flex-wrap:wrap;gap:28px;align-items:center">
+    <div style="flex:1 1 200px"><h2>Na żywo</h2><div class="muted" style="font-size:13px;margin-top:4px">Włączony od ${String(s.uptimeHours).replace(".", ",")} h</div></div>
+    <div style="flex:3 1 420px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+      ${cell("Procesor", s.cpu + "%", s.cpu / 100, "#2563C9")}
+      ${cell("Pamięć RAM", fb(s.ramUsed) + " / " + fb(s.ramTotal), ram, "#4A4FC4")}
+      ${cell("Dysk systemowy", fb(s.sysTotal - s.sysFree) + " / " + fb(s.sysTotal), s.sysTotal ? 1 - s.sysFree / s.sysTotal : 0, "#11788A")}
+    </div></section>`;
+}
+
+const JUNK_ICON = {
+  winupdate: ["#E3EEFD", "#2563C9", "M4 5l7-1v7H4zM13 4l7-1v8h-7zM4 13h7v7l-7-1zM13 13h7v8l-7-1z"],
+  temp: ["#FDEFD9", "#B86E00", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"],
+  browsers: ["#DDF5E8", "#0F7A47", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"],
+  steam: ["#E7E9FB", "#4A4FC4", "M12 4v11M7 10l5 5 5-5M5 20h14"],
+  shaders: ["#F6E3F3", "#A0368F", "M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"],
+  dumps: ["#FCE4E2", "#C23A2E", "M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"],
+  thumbs: ["#E0F3F6", "#11788A", "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01"],
+  recycle: ["#ECEEF1", "#5B6573", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"],
+};
+VIEWS.clean = () => {
+  const total = junkTotal(), all = (S.junk || []).reduce((a, j) => a + j.bytes, 0);
+  const max = Math.max(1, ...(S.junk || []).map(j => j.bytes));
+  const r = S.junkResult;
+  let hero;
+  if (S.junkBusy) hero = `${ring(0.15, "#F0A033", "", "…")}<div class="txt"><div class="kicker muted">PRACUJĘ</div><h1>${S.junk ? "Czyszczę…" : "Szukam śmieci…"}</h1><p class="sub">To potrwa kilka sekund.</p></div>`;
+  else if (r) hero = `${ring(1, "#17914F", "odzyskano", fb(r.freed))}<div class="txt"><div class="kicker k-ok">GOTOWE</div><h1>Odzyskano ${fb(r.freed)}</h1>
+      <p class="sub">Usunięto ${n0(r.deleted)} plików.${r.skipped ? ` ${n0(r.skipped)} pominięto, bo są właśnie używane (to normalne).` : ""}</p>
+      <div style="margin-top:18px"><button class="cta dark" data-act="scanJunk">Skanuj ponownie</button></div></div>`;
+  else hero = `${ring(all ? total / all : 0, "#F0A033", "do usunięcia", fb(total))}<div class="txt">
+      <div class="kicker ${total > 5e8 ? "k-warn" : "k-ok"}">${total > 5e8 ? "WYMAGA UWAGI" : "PRAWIE CZYSTO"}</div>
+      <h1>Znaleziono ${fb(total)} śmieci</h1>
+      <p class="sub">Zaznaczone: ${S.junkSel.size} z ${(S.junk || []).length} kategorii. Dla pełnego efektu zamknij przeglądarki.</p>
+      <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap"><button class="cta" data-act="clean" ${total === 0 ? "disabled" : ""}>Wyczyść teraz</button><button class="btn" style="height:50px;padding:0 18px" data-act="scanJunk">Skanuj ponownie</button></div></div>`;
+  const rows = (S.junk || []).map(j => {
+    const [bg, fg, d] = JUNK_ICON[j.id] || ["#ECEEF1", "#5B6573", "M4 4h16v16H4z"];
+    const on = S.junkSel.has(j.id);
+    return `<button class="row" style="grid-template-columns:40px minmax(0,1fr) 150px 44px" data-act="toggleJunk" data-id="${j.id}" ${S.junkBusy ? "disabled" : ""}>
+      <span class="ico" style="background:${bg};color:${fg}">${svgI(d)}</span>
+      <span style="min-width:0;opacity:${on ? 1 : .5}"><span class="nm">${esc(j.name)}</span><span class="nt">${esc(j.note)}</span></span>
+      <span style="opacity:${on ? 1 : .5}"><span class="num r" style="display:block;font-weight:600">${j.bytes ? fb(j.bytes) : "puste"}</span><span class="mini"><i style="width:${Math.max(j.bytes ? 3 : 0, j.bytes / max * 100).toFixed(1)}%;background:${fg}"></i></span></span>
+      ${swHtml(on)}</button>`;
+  }).join("");
+  return `<section class="card hero">${hero}</section>
+  <section class="card" style="overflow:hidden">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;padding:18px 20px"><h2>Co zostanie usunięte</h2><span class="muted" style="font-size:13px">Hasła, historia, zapisy gier i twoje pliki zostają. Pliki w użyciu są pomijane.</span></div>
+    ${S.junk ? rows : `<div class="empty">${spin}</div>`}
+  </section>`;
+};
+
+VIEWS.speed = () => {
+  const g = S.game;
+  const list = S.procs;
+  const ram = (list || []).reduce((a, p) => a + p.ramBytes, 0);
+  const rows = list == null ? `<div class="empty">${spin}<div style="margin-top:8px">Sprawdzam, co działa w tle…</div></div>`
+    : list.length === 0 ? `<div class="empty">Nic ciężkiego nie działa w tle.</div>`
+    : list.map(p => `<div class="row" style="grid-template-columns:40px minmax(0,1fr) 100px 80px 110px">
+        ${letterIco(p.title || p.name)}
+        <span style="min-width:0"><span class="nm">${esc(p.title || p.name)}</span><span class="nt">${esc(p.name)}.exe${p.count > 1 ? " · " + p.count + " procesy" : ""}${p.hasWindow ? "" : " · bez okna"}</span></span>
+        <span class="num r">${fb(p.ramBytes)}</span><span class="num r">${String(p.cpu).replace(".", ",")}%</span>
+        <span class="r">${p.hasWindow ? `<button class="btn" data-act="closeProc" data-name="${esc(p.name)}" ${S.closing[p.name] ? "disabled" : ""}>${S.closing[p.name] ? spin : "Zamknij"}</button>` : `<span class="muted" style="font-size:12px">zamknij w zasobniku</span>`}</span></div>`).join("");
+  return `<header><h1>Przyspieszenie</h1><p class="sub">Zamknij programy, które zajmują pamięć w tle. Zamykanie działa jak kliknięcie X, więc program zdąży zapisać swoje rzeczy.</p></header>
+  <button class="card" data-act="game" style="all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:18px;padding:22px 24px;border-radius:16px;background:${g ? "#15191E" : "#fff"};color:${g ? "#fff" : "#15191E"};box-shadow:0 1px 2px rgba(21,25,30,.06)">
+    <span style="width:48px;height:48px;border-radius:12px;background:${g ? "#17914F" : "#EEF1F4"};display:flex;align-items:center;justify-content:center;flex:none">${svgI("M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6l-.6 6A3 3 0 0 0 5 18c1 0 1.5-.5 2-1l1.4-1.4a2 2 0 0 1 1.4-.6h4.4a2 2 0 0 1 1.4.6L17 17c.5.5 1 1 2 1a3 3 0 0 0 3-3.4l-.7-6A4 4 0 0 0 17.3 5z")}</span>
+    <span style="flex:1;min-width:0"><span style="display:block;font-size:18px;font-weight:600">Tryb gry</span>
+    <span style="display:block;font-size:14px;margin-top:3px;opacity:.8">${g ? "Włączony: plan zasilania „Wysoka wydajność”. Kliknij, żeby wrócić do poprzedniego." : "Przełącza Windows na plan „Wysoka wydajność”. Po graniu wyłącz, żeby oszczędzać baterię."}</span></span>
+    ${S.gameBusy ? spin : swHtml(g)}</button>
+  <div class="tiles">
+    <div class="card" style="padding:18px 20px"><div class="muted" style="font-size:13px">Programy w tle</div><div class="num" style="font-size:26px;font-weight:700;margin-top:4px">${list ? list.length : "…"}</div></div>
+    <div class="card" style="padding:18px 20px"><div class="muted" style="font-size:13px">Zajmują pamięci</div><div class="num" style="font-size:26px;font-weight:700;margin-top:4px">${list ? fb(ram) : "…"}</div></div>
+    <div class="card" style="padding:18px 20px"><div class="muted" style="font-size:13px">Wolna pamięć RAM</div><div class="num" style="font-size:26px;font-weight:700;margin-top:4px;color:#0F7A47">${S.sys ? fb(S.sys.ramTotal - S.sys.ramUsed) : "…"}</div></div>
+  </div>
+  <section class="card" style="overflow:hidden">
+    <div class="head" style="grid-template-columns:40px minmax(0,1fr) 100px 80px 110px"><span></span><span>PROGRAM</span><span class="r">PAMIĘĆ</span><span class="r">PROCESOR</span><span class="r"><button class="btn" style="height:30px" data-act="loadProcs">Odśwież</button></span></div>
+    ${rows}
+  </section>
+  <p class="note">Programy Windows, sterowniki i narzędzia producenta laptopa są ukryte, żeby niczego nie popsuć.</p>`;
+};
+
+VIEWS.startup = () => {
+  if (!S.startup) return `<header><h1>Autostart</h1></header><section class="card"><div class="empty">${spin}</div></section>`;
+  const user = S.startup.filter(e => !e.protected), prot = S.startup.filter(e => e.protected);
+  const enabled = user.filter(e => e.enabled).length;
+  const row = e => `<button class="row" style="grid-template-columns:40px minmax(0,1fr) 44px" data-act="toggleStartup" data-key="${esc(e.key)}" ${e.protected ? "disabled" : ""}>
+      <span style="opacity:${e.enabled ? 1 : .45}">${letterIco(e.name)}</span>
+      <span style="min-width:0;opacity:${e.enabled ? 1 : .45}"><span class="nm">${esc(e.name)}</span><span class="nt">${esc(e.protected ? "chronione: " + e.protectReason : (e.publisher || "nieznany wydawca") + " · " + e.location)}</span></span>
+      ${swHtml(e.enabled, e.protected)}</button>`;
+  return `<section class="card hero">
+    <div class="txt"><h1>Autostart</h1><p class="sub">Programy, które włączają się razem z Windowsem. Wyłączone nadal działają, kiedy otworzysz je sam. To ten sam przełącznik co w Menedżerze zadań, więc wszystko da się cofnąć.</p></div>
+    <div style="flex:0 1 220px"><div class="muted" style="font-size:13px">Włączone przy starcie</div><div class="num" style="font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-top:4px">${enabled}<span style="font-size:20px;color:#5B6573;font-weight:500"> / ${user.length}</span></div></div>
+  </section>
+  <section class="card" style="overflow:hidden">
+    <div class="head" style="grid-template-columns:40px minmax(0,1fr) 44px"><span></span><span>PROGRAM</span><span>WŁ.</span></div>
+    ${user.length ? user.map(row).join("") : `<div class="empty">Żaden zwykły program nie startuje z Windowsem.</div>`}
+  </section>
+  ${prot.length ? `<section class="card" style="overflow:hidden"><div style="padding:16px 20px"><h2>Chronione (${prot.length})</h2><div class="muted" style="font-size:13px;margin-top:4px">Windows, sterowniki i narzędzia producenta. Cleaner ich nie wyłącza.</div></div>${prot.map(row).join("")}</section>` : ""}`;
+};
+
+VIEWS.updates = () => {
+  let body;
+  if (S.updLoading || S.updates == null) body = `<div class="empty">${spin}<div style="margin-top:8px">Sprawdzam wersje programów. To może potrwać do minuty.</div></div>`;
+  else if (S.wingetOk === false) body = `<div class="empty">Na tym komputerze brakuje „Instalatora aplikacji” Microsoft (winget). Zainstaluj go ze Sklepu Microsoft, a aktualizacje zaczną działać.</div>`;
+  else if (S.updates.length === 0) body = `<div class="empty">Wszystkie programy są aktualne.</div>`;
+  else body = S.updates.map(u => {
+    const done = S.updDone[u.id], busy = S.updBusy[u.id];
+    return `<div class="row" style="grid-template-columns:40px minmax(0,1fr) auto">${letterIco(u.name)}
+      <span style="min-width:0"><span class="nm">${esc(u.name)}</span><span class="nt num">${esc(u.version)} → <b style="color:#15191E;font-weight:600">${esc(u.available)}</b></span></span>
+      ${done ? `<span style="color:#0F7A47;font-weight:600;display:inline-flex;gap:6px;align-items:center">${svgI("M4 12.5l5 5L20 6.5")} ${esc(done)}</span>`
+        : `<button class="btn" data-act="upgrade" data-id="${esc(u.id)}" ${busy || S.updAllBusy ? "disabled" : ""}>${busy ? spin + " Aktualizuję…" : "Aktualizuj"}</button>`}</div>`;
+  }).join("");
+  const left = (S.updates || []).filter(u => !S.updDone[u.id]).length;
+  return `<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+    <div><h1>Aktualizacje</h1><p class="sub">Stare wersje programów mają dziury w zabezpieczeniach. Instalatory pochodzą od producentów.</p></div>
+    <div style="display:flex;gap:10px"><button class="btn" style="height:50px;padding:0 18px" data-act="loadUpdates" ${S.updLoading ? "disabled" : ""}>Sprawdź ponownie</button>
+    <button class="cta" data-act="upgradeAll" ${!left || S.updAllBusy ? "disabled" : ""}>${S.updAllBusy ? spin + " Aktualizuję…" : "Aktualizuj wszystko" + (left ? " (" + left + ")" : "")}</button></div></header>
+  <section class="card" style="overflow:hidden">${body}</section>
+  <p class="note">Każdą aktualizację uruchamiasz sam. Sterowników Cleaner nie rusza. Zła wersja sterownika potrafi popsuć obraz, dźwięk albo Wi-Fi, więc zostaw je Windows Update i aplikacji NVIDIA.</p>`;
+};
+
+const CAT_COLOR = { "Gry i programy": "#4A4FC4", "Wideo": "#A0368F", "Zdjęcia": "#D0679C", "Muzyka": "#11788A", "Dokumenty": "#2563C9", "Archiwa i instalatory": "#F0A033", "Inne": "#9AA3AE" };
+VIEWS.disk = () => {
+  const drives = S.drives || [];
+  const d = drives.find(x => x.root === S.drive);
+  const an = S.analysis && S.analysis.root === S.drive ? S.analysis : null;
+  let anHtml;
+  if (S.anBusy) anHtml = `<div class="empty">${spin}<div style="margin-top:8px" class="num">Przeglądam pliki… ${n0(S.anProg)}</div><div style="margin-top:12px"><button class="btn" data-act="cancel">Przerwij</button></div></div>`;
+  else if (!an) anHtml = `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:16px"><span class="muted">Sprawdź, co zajmuje miejsce. Nic nie zostanie usunięte.</span><button class="cta" style="height:44px" data-act="analyze">Analizuj dysk</button></div>`;
+  else {
+    const fmax = Math.max(1, ...an.folders.map(f => f.bytes));
+    anHtml = `<div class="stack" style="margin-top:16px">${an.categories.map(c => `<div title="${esc(c.name)}" style="width:${(c.bytes / an.total * 100).toFixed(2)}%;background:${CAT_COLOR[c.name] || "#9AA3AE"}"></div>`).join("")}</div>
+      <div class="legend" style="margin-top:16px">${an.categories.map(c => `<div style="display:flex;gap:10px"><span class="dot" style="background:${CAT_COLOR[c.name] || "#9AA3AE"}"></span><span><span style="display:block">${esc(c.name)}</span><span class="num muted" style="font-size:13px">${fb(c.bytes)}</span></span></div>`).join("")}</div>
+      <div style="border-top:1px solid #E6E9EE;margin-top:20px;padding-top:14px"><div class="muted" style="font-size:12px;font-weight:600;letter-spacing:.04em;margin-bottom:6px">NAJWIĘKSZE FOLDERY · kliknij, żeby otworzyć</div>
+      ${an.folders.map(f => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 160px 80px;gap:16px;align-items:center;min-height:38px"><a class="nm" style="font-size:14px;font-weight:400;cursor:pointer" data-act="reveal" data-path="${esc(f.path)}">${esc(f.path)}</a><span class="mini" style="height:6px;margin:0"><i style="width:${(f.bytes / fmax * 100).toFixed(0)}%;background:#15191E"></i></span><span class="num r">${fb(f.bytes)}</span></div>`).join("")}
+      </div><div style="margin-top:12px"><button class="btn" data-act="analyze">Analizuj ponownie</button></div>`;
+  }
+  // duplicates
+  let dupHtml;
+  const dupBytes = (S.dups || []).filter((g, i) => S.dupSel.has(i)).reduce((a, g) => a + g.size * (g.files.length - 1), 0);
+  if (S.dupBusy) dupHtml = `<div class="empty">${spin}<div class="num" style="margin-top:8px">Porównuję pliki… ${n0(S.dupProg)}</div><div style="margin-top:12px"><button class="btn" data-act="cancel">Przerwij</button></div></div>`;
+  else if (!S.dups) dupHtml = `<div class="row" style="grid-template-columns:1fr auto"><span class="muted">Szukam tylko w twoich folderach: Pulpit, Pobrane, Dokumenty, Obrazy, Wideo, Muzyka. Pliki od 1 MB.</span><button class="btn" data-act="dupScan">Szukaj duplikatów</button></div>`;
+  else if (!S.dups.length) dupHtml = `<div class="empty">Nie znaleziono duplikatów. ${S.dupResult ? esc(S.dupResult) : ""}</div>`;
+  else dupHtml = `${S.dupResult ? `<div style="padding:0 20px 14px"><div class="banner b-ok">${esc(S.dupResult)}</div></div>` : ""}` + S.dups.map((g, i) => {
+    const on = S.dupSel.has(i);
+    return `<button class="row" style="grid-template-columns:40px minmax(0,1fr) auto auto" data-act="dupToggle" data-i="${i}">
+      <span style="display:flex;justify-content:center"><span class="chk ${on ? "on" : ""}">${on ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>` : ""}</span></span>
+      <span style="min-width:0"><span class="nm">${esc(g.name)}</span><span class="nt">${g.files.length} identyczne pliki po ${fb(g.size)}</span></span>
+      <span class="muted num">${g.files.length - 1} ${g.files.length - 1 === 1 ? "kopia" : "kopie"}</span><span class="num" style="font-weight:600;min-width:70px;text-align:right">${fb(g.size * (g.files.length - 1))}</span></button>
+      <div class="grp-files">${g.files.map(f => `<div class="fl"><span class="tag ${f.keep ? "t-keep" : "t-del"}">${f.keep ? "ZOSTAJE" : "DO KOSZA"}</span><a data-act="reveal" data-path="${esc(f.path)}">${esc(f.path)}</a></div>`).join("")}</div>`;
+  }).join("");
+  return `<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+    <div><h1>Dysk i duplikaty</h1><p class="sub">Zobacz, co zajmuje miejsce, i pozbądź się plików, które masz kilka razy.</p></div>
+    <div class="tabs">${drives.map(x => `<button class="tab ${x.root === S.drive ? "on" : ""}" data-act="pickDrive" data-root="${esc(x.root)}">${esc(x.root.replace("\\", ""))} ${esc(x.label)}</button>`).join("")}</div></header>
+  <section class="card" style="padding:24px">
+    ${d ? `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px"><h2>${esc(d.root)} · ${esc(d.label)}</h2><span class="num muted"><b style="color:#15191E">${fb(d.total - d.free)}</b> zajęte z ${fb(d.total)} · ${fb(d.free)} wolne</span></div>
+      <div class="mini" style="height:8px;margin-top:12px"><i style="width:${((1 - d.free / d.total) * 100).toFixed(1)}%;background:${d.free / d.total < 0.15 ? "#F0A033" : "#15191E"}"></i></div>` : `<span class="muted">${S.drives ? "Nie znaleziono dysków." : "Ładuję…"}</span>`}
+    ${d ? anHtml : ""}
+  </section>
+  <section class="card" style="overflow:hidden">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px">
+      <div><h2>Duplikaty</h2><div class="muted" style="font-size:13px;margin-top:2px">Zostaje najstarsza kopia. Pozostałe idą do Kosza, więc możesz je przywrócić.</div></div>
+      ${S.dups && S.dups.length ? `<button class="cta dark" style="height:42px" data-act="dupRecycle" ${S.dupSel.size ? "" : "disabled"}>Przenieś zaznaczone do Kosza (${fb(dupBytes)})</button>` : ""}
+    </div>${dupHtml}</section>`;
+};
+
+VIEWS.apps = () => {
+  let list = (S.apps || []).filter(a => !S.appQ || (a.name + " " + a.publisher).toLowerCase().includes(S.appQ.toLowerCase()));
+  if (S.appSort === "name") list = list.slice().sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  if (S.appSort === "date") list = list.slice().sort((a, b) => (a.installed || "9999").localeCompare(b.installed || "9999"));
+  const rows = S.apps == null ? `<div class="empty">${spin}</div>` : !list.length ? `<div class="empty">Brak programów.</div>`
+    : list.map(a => `<div class="row" style="grid-template-columns:40px minmax(0,1fr) 90px 110px 120px">${letterIco(a.name)}
+      <span style="min-width:0"><span class="nm">${esc(a.name)}</span><span class="nt">${esc([a.publisher, a.version].filter(Boolean).join(" · "))}</span></span>
+      <span class="num r">${a.bytes ? fb(a.bytes) : "–"}</span><span class="num muted">${a.installed ? esc(a.installed) : "–"}</span>
+      <span class="r"><button class="btn danger" data-act="uninstall" data-key="${esc(a.key)}" ${S.uninstalling ? "disabled" : ""}>${S.uninstalling === a.key ? spin : "Odinstaluj"}</button></span></div>`).join("");
+  return `<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+    <div><h1>Programy</h1><p class="sub">Odinstaluj, czego nie używasz. Uruchamia się oryginalny deinstalator programu. Sterowniki i narzędzia systemowe są ukryte.</p></div>
+    <div class="tabs"><button class="tab ${S.appSort === "size" ? "on" : ""}" data-act="appSort" data-s="size">Największe</button><button class="tab ${S.appSort === "date" ? "on" : ""}" data-act="appSort" data-s="date">Najstarsze</button><button class="tab ${S.appSort === "name" ? "on" : ""}" data-act="appSort" data-s="name">A–Z</button></div></header>
+  <div><input class="search" id="appq" placeholder="Szukaj programu…" value="${esc(S.appQ)}"></div>
+  <section class="card" style="overflow:hidden">
+    <div class="head" style="grid-template-columns:40px minmax(0,1fr) 90px 110px 120px"><span></span><span>PROGRAM (${list.length})</span><span class="r">ROZMIAR</span><span>ZAINSTALOWANY</span><span></span></div>${rows}</section>`;
+};
+
+VIEWS.settings = () => {
+  const s = S.settings;
+  if (!s) return `<header><h1>Harmonogram</h1></header><section class="card"><div class="empty">${spin}</div></section>`;
+  const F = [["off", "Wyłączone"], ["day", "Codziennie"], ["week", "Co tydzień (piątek)"], ["month", "Co miesiąc (1. dnia)"]];
+  return `<header><h1>Harmonogram i bezpieczeństwo</h1><p class="sub">Ustaw raz, a Cleaner będzie sprzątał sam, nawet gdy jest zamknięty.</p></header>
+  <section class="card" style="padding:24px">
+    <h2>Automatyczne czyszczenie</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">${F.map(f => `<button class="pill ${s.schedule === f[0] ? "on" : ""}" data-act="sched" data-v="${f[0]}">${f[1]}</button>`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px">
+      <label for="stime" class="muted">Godzina</label><input type="time" id="stime" class="search" style="min-width:0;width:120px" value="${esc(s.scheduleTime || "19:00")}">
+      <button class="btn" data-act="schedSave">Zapisz godzinę</button>
+    </div>
+    <p class="note" style="margin-top:14px">Czyści te same kategorie, które masz włączone w „Czyszczeniu” (Kosza nigdy). Działa tylko na zasilaczu. Nie przenoś pliku Cleaner.exe po włączeniu harmonogramu.</p>
+  </section>
+  <section class="card" style="overflow:hidden">
+    <div style="padding:20px 24px 10px"><h2>Bezpieczeństwo</h2></div>
+    <button class="row" style="grid-template-columns:minmax(0,1fr) 44px;padding-left:24px;padding-right:24px" data-act="restoreToggle">
+      <span><span class="nm">Punkt przywracania przed odinstalowaniem</span><span class="nt">Jeśli po odinstalowaniu coś przestanie działać, cofniesz system do stanu sprzed zmiany</span></span>${swHtml(s.restorePointBeforeUninstall)}</button>
+    <div class="row" style="grid-template-columns:minmax(0,1fr) auto;padding-left:24px;padding-right:24px">
+      <span><span class="nm">Przywracanie systemu</span><span class="nt">Otwiera narzędzie Windows do cofania zmian</span></span><button class="btn" data-act="restoreOpen">Otwórz</button></div>
+  </section>
+  <p class="note">Czego Cleaner celowo nie robi: nie czyści rejestru, nie aktualizuje sterowników, nie usuwa plików na zawsze (duplikaty idą do Kosza), nie wyłącza elementów Windows i sterowników. Dziennik zmian: %AppData%\\Cleaner\\log.txt</p>`;
+};
+
+// ---------------------------------------------------------------- actions
+const ACT = {
+  recheck() { S.junk = null; S.startup = null; S.updates = null; S.updDone = {}; S.healthLoaded = false; rerender(); loadHealth(); loadSys(); },
+  async quickClean() { await doClean(); },
+  scanJunk() { scanJunk(); },
+  toggleJunk(el) { const id = el.dataset.id; S.junkSel.has(id) ? S.junkSel.delete(id) : S.junkSel.add(id); api("junk.select", { ids: [...S.junkSel] }).catch(() => {}); rerender("clean"); },
+  async clean() { await doClean(); },
+  async game() {
+    if (S.gameBusy) return; S.gameBusy = true; rerender("speed");
+    try { const r = await api("game.set", { on: !S.game }); toast(r.message); if (r.ok) S.game = !S.game; } catch (e) { toast(e.message); }
+    S.gameBusy = false; rerender("speed");
+  },
+  loadProcs() { loadProcs(); },
+  async closeProc(el) {
+    const name = el.dataset.name; S.closing[name] = true; rerender("speed");
+    try { const left = await api("proc.close", { name }); toast(left === 0 ? "Zamknięto." : "Program nie zamknął się sam. Może czeka na zapisanie pliku: sprawdź jego okno."); } catch (e) { toast(e.message); }
+    delete S.closing[name]; loadProcs(); loadSys();
+  },
+  async toggleStartup(el) {
+    const e = S.startup.find(x => x.key === el.dataset.key); if (!e || e.protected) return;
+    try { const ok = await api("startup.set", { key: e.key, enabled: !e.enabled }); if (ok) { e.enabled = !e.enabled; toast(e.name + (e.enabled ? ": włączony przy starcie" : ": nie będzie startował z Windowsem")); } }
+    catch (x) { toast(x.message); }
+    rerender("startup");
+  },
+  loadUpdates() { S.updates = null; S.updDone = {}; loadUpdates(); },
+  async upgrade(el) { await upgradeOne(el.dataset.id); },
+  async upgradeAll() {
+    S.updAllBusy = true; rerender("updates");
+    for (const u of S.updates.filter(u => !S.updDone[u.id])) await upgradeOne(u.id, true);
+    S.updAllBusy = false; rerender("updates");
+  },
+  pickDrive(el) { S.drive = el.dataset.root; rerender("disk"); },
+  async analyze() {
+    S.anBusy = true; S.anProg = 0; rerender("disk");
+    try { S.analysis = await api("disk.analyze", { root: S.drive }); } catch (e) { toast(e.message); }
+    S.anBusy = false; rerender("disk");
+  },
+  cancel() { api("cancel").catch(() => {}); },
+  reveal(el) { api("reveal", { path: el.dataset.path }).catch(() => {}); },
+  async dupScan() {
+    S.dupBusy = true; S.dupProg = 0; S.dupResult = null; rerender("disk");
+    try { S.dups = await api("dup.scan"); S.dupSel = new Set(S.dups.map((_, i) => i)); } catch (e) { toast(e.message); }
+    S.dupBusy = false; rerender("disk");
+  },
+  dupToggle(el) { const i = Number(el.dataset.i); S.dupSel.has(i) ? S.dupSel.delete(i) : S.dupSel.add(i); rerender("disk"); },
+  async dupRecycle() {
+    const pairs = [];
+    S.dups.forEach((g, i) => { if (!S.dupSel.has(i)) return; const keep = g.files.find(f => f.keep); g.files.filter(f => !f.keep).forEach(f => pairs.push({ copy: f.path, original: keep.path })); });
+    if (!pairs.length) return;
+    if (!await confirmBox("Przenieść kopie do Kosza?", `${pairs.length} ${pairs.length === 1 ? "plik trafi" : "pliki trafią"} do Kosza. Oryginały zostają na miejscu. Kopie możesz przywrócić z Kosza.`, "Przenieś do Kosza")) return;
+    S.dupBusy = true; rerender("disk");
+    try {
+      const r = await api("dup.recycle", { pairs });
+      S.dupResult = `Przeniesiono do Kosza ${r.moved} plików (${fb(r.bytes)}).${r.failed ? ` ${r.failed} pominięto, bo zmieniły się od skanu albo są otwarte.` : ""}`;
+      S.dups = S.dups.filter((_, i) => !S.dupSel.has(i)); S.dupSel = new Set();
+    } catch (e) { toast(e.message); }
+    S.dupBusy = false; rerender("disk"); loadSys();
+  },
+  appSort(el) { S.appSort = el.dataset.s; rerender("apps"); },
+  async uninstall(el) {
+    const a = S.apps.find(x => x.key === el.dataset.key); if (!a) return;
+    const rp = S.settings ? S.settings.restorePointBeforeUninstall : true;
+    if (!await confirmBox("Odinstalować " + a.name + "?", `Uruchomi się deinstalator programu. Postępuj zgodnie z jego oknem.${rp ? " Wcześniej Cleaner zrobi punkt przywracania (to może potrwać chwilę)." : ""}`, "Odinstaluj", true)) return;
+    S.uninstalling = a.key; rerender("apps");
+    try { const r = await api("apps.uninstall", { key: a.key }); toast(r.message); } catch (e) { toast(e.message); }
+    S.uninstalling = null; loadApps(); loadSys();
+  },
+  async sched(el) { await saveSched(el.dataset.v); },
+  async schedSave() { await saveSched(S.settings.schedule === "off" ? "week" : S.settings.schedule); },
+  async restoreToggle() { const v = !S.settings.restorePointBeforeUninstall; await api("settings.restorePoint", { on: v }); S.settings.restorePointBeforeUninstall = v; rerender("settings"); },
+  restoreOpen() { api("restore.open").catch(() => {}); },
+};
+async function doClean() {
+  const ids = [...S.junkSel];
+  if (ids.includes("recycle") && !await confirmBox("Opróżnić Kosz?", "Pliki z Kosza znikną na zawsze. Upewnij się, że nie ma tam niczego potrzebnego.", "Opróżnij i wyczyść", true)) return;
+  S.junkBusy = true; rerender("clean"); rerender("main");
+  try {
+    S.junkResult = await api("junk.clean", { ids });
+    toast("Odzyskano " + fb(S.junkResult.freed));
+    S.junk = await api("junk.scan");
+  } catch (e) { toast(e.message); }
+  S.junkBusy = false; loadSettings(); loadSys(); rerender("clean"); rerender("main");
+}
+async function upgradeOne(id, inAll) {
+  S.updBusy[id] = true; rerender("updates");
+  try { const r = await api("updates.upgrade", { id }); if (r.ok) S.updDone[id] = r.message; else toast(r.message); } catch (e) { toast(e.message); }
+  delete S.updBusy[id]; rerender("updates");
+}
+async function saveSched(v) {
+  const t = ($("#stime") || {}).value || S.settings.scheduleTime || "19:00";
+  try { const r = await api("schedule.set", { schedule: v, time: t }); toast(r.message); } catch (e) { toast(e.message); }
+  await loadSettings();
+}
+
+document.addEventListener("click", e => {
+  const n = e.target.closest("[data-nav]"); if (n) { go(n.dataset.nav); return; }
+  const a = e.target.closest("[data-act]"); if (a && !a.disabled && ACT[a.dataset.act]) ACT[a.dataset.act](a);
+});
+document.addEventListener("input", e => { if (e.target.id === "appq") { S.appQ = e.target.value; const pos = e.target.selectionStart; rerender("apps"); const q = $("#appq"); q.focus(); q.setSelectionRange(pos, pos); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modal").classList.contains("show")) $("#m-no").click(); });
+on("disk.progress", d => { S.anProg = d.n; if (S.view === "disk") { const el = document.querySelector(".empty .num"); if (el) el.textContent = "Przeglądam pliki… " + n0(d.n); } });
+on("dup.progress", d => { S.dupProg = d.n; if (S.view === "disk") { const el = document.querySelector(".empty .num"); if (el) el.textContent = "Porównuję pliki… " + n0(d.n); } });
+
+// ---------------------------------------------------------------- start
+renderNav(); render(); enter("main"); loadSys(); loadSettings();
+setInterval(() => { if (S.view === "main" || S.view === "speed") loadSys(); }, 2500);
+</script>
+</body>
+</html>

@@ -10,7 +10,7 @@
     <RootNamespace>Cleaner</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>cleaner.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <Product>Cleaner</Product>
     <Company>Cleaner</Company>
     <Description>Cleaner – bezpieczne czyszczenie komputera</Description>

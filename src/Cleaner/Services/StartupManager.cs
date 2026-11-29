@@ -46,6 +46,11 @@ public static class StartupManager
         "SecurityHealth", "Windows Security", "OneDriveSetup", "ctfmon", "RtkAud", "Rtk", "igfx", "NvBackend", "Nahimic",
     };
 
+    // Antivirus programs protect their own startup entry and must keep running.
+    private static readonly System.Text.RegularExpressions.Regex Security = new(
+        @"avast|\bavg\b|avira|\beset\b|egui|kaspersky|bitdefender|norton|mcafee|malwarebytes|sophos|trend ?micro|panda|f-secure|windows defender|webroot|comodo|gdata|g data",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     public static List<Entry> List()
     {
         var result = new List<Entry>();
@@ -108,6 +113,9 @@ public static class StartupManager
 
         string reason = "";
         var win = SafeFs.WindowsDir;
+        var hay = valueName + " " + display + " " + publisher + " " + command;
+        if (Security.IsMatch(hay)) reason = "antywirus, wyłączasz go tylko w jego ustawieniach";
+        else
         if (exe != null && exe.StartsWith(win, StringComparison.OrdinalIgnoreCase)) reason = "część Windows";
         else if (ProtectedPublishers.Any(p => publisher.StartsWith(p, StringComparison.OrdinalIgnoreCase))) reason = "sterownik lub narzędzie producenta";
         else if (ProtectedNames.Any(n => valueName.StartsWith(n, StringComparison.OrdinalIgnoreCase))) reason = "element systemowy";
@@ -152,9 +160,17 @@ public static class StartupManager
             data[0] = 0x03;
             BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(data, 4);
         }
-        using var baseKey = RegistryKey.OpenBaseKey(hive, ApprovedView(hive));
-        using var k = baseKey.CreateSubKey(Approved + sub, true);
-        k.SetValue(valueName, data, RegistryValueKind.Binary);
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, ApprovedView(hive));
+            using var k = baseKey.CreateSubKey(Approved + sub, true);
+            k.SetValue(valueName, data, RegistryValueKind.Binary);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is System.IO.IOException)
+        {
+            SettingsStore.Log($"Autostart: {entry.Name} – brak dostępu ({ex.Message})");
+            throw new InvalidOperationException($"{entry.Name} nie pozwala zmienić swojego autostartu (zwykle robi tak antywirus). Wyłącz to w ustawieniach tego programu.");
+        }
         SettingsStore.Log($"Autostart: {entry.Name} → {(enabled ? "włączony" : "wyłączony")}");
         return true;
     }

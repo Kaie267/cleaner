@@ -14,7 +14,7 @@ Przy pierwszym uruchomieniu SmartScreen może ostrzec, że plik jest nieznany (p
 |---|---|---|
 | Kontrola stanu | ocena komputera, śmieci, autostart, aktualizacje, procesor i RAM na żywo | tylko odczyt, czyści dopiero po kliknięciu |
 | Czyszczenie | pliki tymczasowe, stare pobrane aktualizacje Windows, pamięć podręczna przeglądarek i Steama, zrzuty awarii, miniatury, cache shaderów, Kosz | usuwa tylko foldery z danymi tymczasowymi, pomija pliki w użyciu, nigdy nie wchodzi w skróty ani łącza, pliki tymczasowe tylko starsze niż 1 dzień, aktualizacje tylko starsze niż 30 dni, Kosz wyłączony domyślnie |
-| Dysk i duplikaty | co zajmuje miejsce, identyczne pliki (SHA-256) | analiza tylko czyta, duplikaty idą do Kosza i tylko z twoich folderów |
+| Dysk i duplikaty | co zajmuje miejsce (kategorie i mapa kafelkowa folderów z wchodzeniem głębiej, jak TreeSize), identyczne pliki (SHA-256) | analiza tylko czyta, duplikaty idą do Kosza i tylko z twoich folderów |
 | Przyspieszenie | programy w tle, tryb gry (plan zasilania „Wysoka wydajność”) | zamykanie jak kliknięcie X, bez zabijania procesów, programy systemowe ukryte, tryb gry przywraca poprzedni plan |
 | Autostart | włączanie i wyłączanie programów przy starcie | ten sam przełącznik co w Menedżerze zadań, wszystko odwracalne, sterowniki i Windows chronione |
 | Aktualizacje | programy przez winget (Microsoft), sterowniki przez Windows Update | każdą uruchamiasz sam; sterowniki tylko z Windows Update, z punktem przywracania; karta graficzna i BIOS pomijane |

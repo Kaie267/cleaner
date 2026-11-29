@@ -98,6 +98,18 @@ button.row:hover{background:#F7F9FB}
 .fl a:hover{color:#15191E;text-decoration:underline}
 .tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;flex:none}
 .t-keep{background:#DDF5E8;color:#0A5C35}.t-del{background:#FCE4E2;color:#9A2A20}
+.tm{position:relative;width:100%;aspect-ratio:1000/460;background:#E6E9EE;border-radius:12px;overflow:hidden}
+.tm-t{position:absolute;box-sizing:border-box;border:1px solid #fff;overflow:hidden;cursor:pointer}
+.tm-t:hover{box-shadow:inset 0 0 0 2px #15191E;z-index:2}
+.tm-l{position:absolute;left:7px;right:6px;top:4px;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.tm-l b{font-weight:600}
+.tm-in{position:absolute;left:3px;right:3px;top:22px;bottom:3px}
+.tm-in .tm-t{border-color:rgba(255,255,255,.9)}
+.tm-in .tm-l{left:5px;top:2px;font-size:11px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px}
+.crumbs a{cursor:pointer;color:#5B6573;padding:4px 6px;border-radius:6px}
+.crumbs a:hover{background:#EEF1F4;color:#15191E}
+.crumbs b{padding:4px 6px}
 .chk{width:18px;height:18px;border-radius:5px;border:1.5px solid #15191E;display:flex;align-items:center;justify-content:center;flex:none}
 .chk.on{background:#15191E}
 </style>
@@ -190,7 +202,7 @@ const S = {
   junk: null, junkSel: new Set(), junkBusy: false, junkResult: null,
   startup: null, updates: null, wingetOk: null, updBusy: {}, updDone: {}, updAllBusy: false,
   procs: null, game: false, gameBusy: false, closing: {},
-  drives: null, drive: null, analysis: null, anBusy: false, anProg: 0,
+  drives: null, drive: null, analysis: null, anBusy: false, anProg: 0, map: null, mapBusy: false,
   dups: null, dupBusy: false, dupProg: 0, dupSel: new Set(), dupResult: null,
   apps: null, appSort: "size", appQ: "", uninstalling: null,
   healthLoaded: false, updLoading: false,
@@ -545,6 +557,74 @@ function updatesDrivers() {
   <p class="note">Stary sterownik nie zawsze znaczy zły: jeśli urządzenie działa, a Windows Update nie ma nowszego, zostaw go. Cleaner nigdy nie instaluje sterowników z nieznanych stron, sterowników karty graficznej ani BIOS-u.</p>`;
 }
 
+// ---------------------------------------------------------------- space map (treemap)
+function squarify(items, x, y, w, h) {
+  const out = [], total = items.reduce((a, i) => a + i.bytes, 0);
+  if (!total || w <= 0 || h <= 0) return out;
+  const k = w * h / total;
+  let rest = items.map(it => ({ it, a: it.bytes * k }));
+  while (rest.length) {
+    const side = Math.min(w, h);
+    const worst = row => { let s = 0, mx = 0, mn = Infinity; for (const q of row) { s += q.a; mx = Math.max(mx, q.a); mn = Math.min(mn, q.a); } return Math.max(side * side * mx / (s * s), s * s / (side * side * mn)); };
+    const row = [rest[0]]; let i = 1;
+    while (i < rest.length && worst([...row, rest[i]]) <= worst(row)) row.push(rest[i++]);
+    const s = row.reduce((a, q) => a + q.a, 0);
+    if (w >= h) { const cw = s / h; let cy = y; for (const q of row) { const ch = q.a / cw; out.push({ it: q.it, x, y: cy, w: cw, h: ch }); cy += ch; } x += cw; w -= cw; }
+    else { const ch = s / w; let cx = x; for (const q of row) { const cw = q.a / ch; out.push({ it: q.it, x: cx, y, w: cw, h: ch }); cx += cw; } y += ch; h -= ch; }
+    rest = rest.slice(i);
+  }
+  return out;
+}
+const MAP_COL = [["#DCE8FB", "#1F4F9E"], ["#FBE7CC", "#8A5200"], ["#D6F0E2", "#0A5C35"], ["#E2E3F8", "#3B3FA3"], ["#F3DDEF", "#842C75"], ["#D5EEF2", "#0D5F6D"], ["#F8DEDB", "#9A2A20"], ["#EAE4D6", "#5E4A1E"]];
+const kindNote = n => n.kind === "file" ? "plik" : n.kind === "rest" ? "pliki w tym folderze" : n.kind === "more" ? n0(n.files) + " plików razem" : n0(n.files) + " plików";
+function tileHtml(r, W, H, col, inner) {
+  const n = r.it, pw = r.w / W * 100, ph = r.h / H * 100;
+  const [bg, fg] = n.kind === "dir" ? col : n.kind === "file" ? ["#D9DEE4", "#15191E"] : ["#EEF0F3", "#5B6573"];
+  const bgIn = inner ? (n.kind === "dir" ? "rgba(255,255,255,.55)" : n.kind === "file" ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.3)") : bg;
+  const act = n.kind === "more" ? "" : `data-act="mapOpen" data-kind="${n.kind}" data-path="${esc(n.path)}"`;
+  const tip = `${n.kind === "dir" || n.kind === "file" ? n.path : n.name + " · " + n.path}\n${fb(n.bytes)} · ${kindNote(n)}`;
+  // labels and nested tiles only where they fit (sizes in map units ≈ pixels)
+  let nest = "";
+  if (!inner && n.kind === "dir" && n.kids && n.kids.length && r.w > 110 && r.h > 70) {
+    const iw = r.w * 0.9 - 6, ih = r.h * 0.9 - 25; // inner area in pixels at ~900 px wide map
+    nest = `<div class="tm-in">${squarify(n.kids.filter(k => k.bytes > 0), 0, 0, iw, ih).map(q => tileHtml(q, iw, ih, col, true)).join("")}</div>`;
+  }
+  const twoLines = !nest && r.h > (inner ? 32 : 38);
+  const lab = r.w > (inner ? 46 : 56) && r.h > (inner ? 17 : 22)
+    ? `<span class="tm-l" style="color:${fg}"><b>${esc(n.name)}</b>${twoLines ? "<br>" : " · "}<span class="num">${fb(n.bytes)}</span></span>` : "";
+  return `<div class="tm-t" ${act} title="${esc(tip)}" style="left:${(r.x / W * 100).toFixed(3)}%;top:${(r.y / H * 100).toFixed(3)}%;width:${pw.toFixed(3)}%;height:${ph.toFixed(3)}%;background:${bgIn}">${lab}${nest}</div>`;
+}
+function mapHtml(an) {
+  const m = S.map, root = an.root, kids = (m.kids || []).filter(k => k.bytes > 0);
+  const rel = m.path.length > root.length ? m.path.slice(root.replace(/\\$/, "").length + 1).split("\\") : [];
+  let acc = root.replace(/\\$/, "");
+  const crumbs = [`<a data-act="mapGo" data-path="${esc(root)}">${esc(root.replace("\\", ""))}</a>`]
+    .concat(rel.map((p, i) => { acc += "\\" + p; return i === rel.length - 1 ? `<b>${esc(p)}</b>` : `<a data-act="mapGo" data-path="${esc(acc)}">${esc(p)}</a>`; }));
+  if (!rel.length) crumbs[0] = `<b>${esc(root.replace("\\", ""))}</b>`;
+  let ci = 0; const colOf = new Map(); kids.forEach(k => { if (k.kind === "dir") colOf.set(k, MAP_COL[ci++ % MAP_COL.length]); });
+  const W = 1000, H = 460;
+  const tiles = squarify(kids, 0, 0, W, H).map(r => tileHtml(r, W, H, colOf.get(r.it) || MAP_COL[0], false)).join("");
+  const list = kids.slice(0, 15).map(k => {
+    const col = colOf.get(k); const pct = m.bytes ? k.bytes / m.bytes : 0;
+    return `<button class="row" style="grid-template-columns:14px minmax(0,1fr) 120px 56px 80px;min-height:48px" ${k.kind === "more" ? "disabled" : `data-act="mapOpen" data-kind="${k.kind}" data-path="${esc(k.path)}"`}>
+      <span class="dot" style="margin:0;background:${col ? col[1] : k.kind === "file" ? "#15191E" : "#C9CFD7"}"></span>
+      <span style="min-width:0"><span class="nm" style="font-size:14px">${esc(k.name)}</span><span class="nt">${esc(kindNote(k))}${k.kind === "dir" ? " · kliknij, żeby wejść" : k.kind === "file" ? " · pokaż w Eksploratorze" : ""}</span></span>
+      <span class="mini" style="height:6px;margin:0"><i style="width:${(pct * 100).toFixed(1)}%;background:${col ? col[1] : "#9AA3AE"}"></i></span>
+      <span class="num muted r">${(pct * 100).toFixed(pct < 0.1 ? 1 : 0).replace(".", ",")}%</span><span class="num r" style="font-weight:600">${fb(k.bytes)}</span></button>`;
+  }).join("");
+  return `<section class="card" style="overflow:hidden">
+    <div style="padding:20px 20px 14px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+        <div><h2>Mapa dysku</h2><div class="muted" style="font-size:13px;margin-top:2px">Im większy kafelek, tym więcej miejsca. Kliknij folder, żeby wejść głębiej. Nic nie zostanie usunięte.</div></div>
+        <div style="display:flex;gap:8px">${rel.length ? `<button class="btn" data-act="mapUp">W górę</button>` : ""}<button class="btn" data-act="reveal" data-path="${esc(m.path)}">Otwórz w Eksploratorze</button></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><div class="crumbs">${crumbs.join('<span class="muted">›</span>')}</div><span class="num muted" style="font-size:13px"><b style="color:#15191E">${fb(m.bytes)}</b> · ${n0(m.files)} plików</span></div>
+      <div class="tm" style="${S.mapBusy ? "opacity:.5" : ""}">${kids.length ? tiles : `<div class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">Ten folder jest pusty.</div>`}</div>
+    </div>
+    ${list}
+  </section>`;
+}
+
 const CAT_COLOR = { "Gry i programy": "#4A4FC4", "Wideo": "#A0368F", "Zdjęcia": "#D0679C", "Muzyka": "#11788A", "Dokumenty": "#2563C9", "Archiwa i instalatory": "#F0A033", "Inne": "#9AA3AE" };
 VIEWS.disk = () => {
   const drives = S.drives || [];
@@ -554,12 +634,9 @@ VIEWS.disk = () => {
   if (S.anBusy) anHtml = `<div class="empty">${spin}<div style="margin-top:8px" class="num">Przeglądam pliki… ${n0(S.anProg)}</div><div style="margin-top:12px"><button class="btn" data-act="cancel">Przerwij</button></div></div>`;
   else if (!an) anHtml = `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:16px"><span class="muted">Sprawdź, co zajmuje miejsce. Nic nie zostanie usunięte.</span><button class="cta" style="height:44px" data-act="analyze">Analizuj dysk</button></div>`;
   else {
-    const fmax = Math.max(1, ...an.folders.map(f => f.bytes));
     anHtml = `<div class="stack" style="margin-top:16px">${an.categories.map(c => `<div title="${esc(c.name)}" style="width:${(c.bytes / an.total * 100).toFixed(2)}%;background:${CAT_COLOR[c.name] || "#9AA3AE"}"></div>`).join("")}</div>
       <div class="legend" style="margin-top:16px">${an.categories.map(c => `<div style="display:flex;gap:10px"><span class="dot" style="background:${CAT_COLOR[c.name] || "#9AA3AE"}"></span><span><span style="display:block">${esc(c.name)}</span><span class="num muted" style="font-size:13px">${fb(c.bytes)}</span></span></div>`).join("")}</div>
-      <div style="border-top:1px solid #E6E9EE;margin-top:20px;padding-top:14px"><div class="muted" style="font-size:12px;font-weight:600;letter-spacing:.04em;margin-bottom:6px">NAJWIĘKSZE FOLDERY · kliknij, żeby otworzyć</div>
-      ${an.folders.map(f => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 160px 80px;gap:16px;align-items:center;min-height:38px"><a class="nm" style="font-size:14px;font-weight:400;cursor:pointer" data-act="reveal" data-path="${esc(f.path)}">${esc(f.path)}</a><span class="mini" style="height:6px;margin:0"><i style="width:${(f.bytes / fmax * 100).toFixed(0)}%;background:#15191E"></i></span><span class="num r">${fb(f.bytes)}</span></div>`).join("")}
-      </div><div style="margin-top:12px"><button class="btn" data-act="analyze">Analizuj ponownie</button></div>`;
+      <div style="margin-top:12px"><button class="btn" data-act="analyze">Analizuj ponownie</button></div>`;
   }
   // duplicates
   let dupHtml;
@@ -583,6 +660,7 @@ VIEWS.disk = () => {
       <div class="mini" style="height:8px;margin-top:12px"><i style="width:${((1 - d.free / d.total) * 100).toFixed(1)}%;background:${d.free / d.total < 0.15 ? "#F0A033" : "#15191E"}"></i></div>` : `<span class="muted">${S.drives ? "Nie znaleziono dysków." : "Ładuję…"}</span>`}
     ${d ? anHtml : ""}
   </section>
+  ${an && S.map ? mapHtml(an) : ""}
   <section class="card" style="overflow:hidden">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px">
       <div><h2>Duplikaty</h2><div class="muted" style="font-size:13px;margin-top:2px">Zostaje najstarsza kopia. Pozostałe idą do Kosza, więc możesz je przywrócić.</div></div>
@@ -665,10 +743,16 @@ const ACT = {
   pickDrive(el) { S.drive = el.dataset.root; rerender("disk"); },
   async analyze() {
     S.anBusy = true; S.anProg = 0; rerender("disk");
-    try { S.analysis = await api("disk.analyze", { root: S.drive }); } catch (e) { toast(e.message); }
+    try { S.analysis = await api("disk.analyze", { root: S.drive }); S.map = S.analysis.tree; } catch (e) { toast(e.message); }
     S.anBusy = false; rerender("disk");
   },
   cancel() { api("cancel").catch(() => {}); },
+  async mapGo(el) { await mapLoad(el.dataset.path); },
+  async mapUp() { const p = S.map.path, i = p.lastIndexOf("\\"); await mapLoad(i <= 2 ? S.analysis.root : p.slice(0, i)); },
+  async mapOpen(el) {
+    if (el.dataset.kind === "dir") await mapLoad(el.dataset.path);
+    else api("reveal", { path: el.dataset.path }).catch(() => {});
+  },
   reveal(el) { api("reveal", { path: el.dataset.path }).catch(() => {}); },
   async dupScan() {
     S.dupBusy = true; S.dupProg = 0; S.dupResult = null; rerender("disk");
@@ -737,6 +821,11 @@ const ACT = {
     S.appBusy = false; renderUpd(); rerender("main");
   },
 };
+async function mapLoad(path) {
+  if (S.mapBusy) return; S.mapBusy = true; rerender("disk");
+  try { S.map = await api("disk.tree", { path }); } catch (e) { toast(e.message); }
+  S.mapBusy = false; rerender("disk");
+}
 async function doClean() {
   const ids = [...S.junkSel];
   if (ids.includes("recycle") && !await confirmBox("Opróżnić Kosz?", "Pliki z Kosza znikną na zawsze. Upewnij się, że nie ma tam niczego potrzebnego.", "Opróżnij i wyczyść", true)) return;

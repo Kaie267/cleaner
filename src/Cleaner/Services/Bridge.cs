@@ -145,6 +145,8 @@ public sealed class Bridge
                     throw new InvalidOperationException("Nieznany dysk.");
                 return await Task.Run(() => DiskAnalyzer.Analyze(root, (n, dir) => Emit("disk.progress", new { n, dir }), ct), ct);
             }
+            case "disk.tree":
+                return await Task.Run(() => DiskAnalyzer.Tree(S(a, "path")));
             case "reveal":
             {
                 var path = S(a, "path");

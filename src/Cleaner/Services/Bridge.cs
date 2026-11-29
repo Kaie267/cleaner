@@ -92,6 +92,14 @@ public sealed class Bridge
                 return await Task.Run(() => JunkCleaner.Clean(ids));
             }
 
+            case "dl.scan":
+                return await Task.Run(() => new { folder = OldDownloads.Folder, items = OldDownloads.Scan() });
+            case "dl.recycle":
+            {
+                var paths = a.GetProperty("paths").EnumerateArray().Select(x => x.GetString() ?? "").ToList();
+                return await Task.Run(() => OldDownloads.Recycle(paths));
+            }
+
             case "startup.list":
                 return await Task.Run(StartupManager.List);
             case "startup.set":

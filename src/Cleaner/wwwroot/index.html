@@ -195,6 +195,7 @@ const S = {
   apps: null, appSort: "size", appQ: "", uninstalling: null,
   healthLoaded: false, updLoading: false,
   app: null, appBusy: false, appPct: 0,
+  dl: null, dlSel: new Set(), dlBusy: false, dlResult: null,
   updTab: "apps", drvInst: null, drvAvail: null, drvBusy: false, drvInstalling: null, drvDone: {}, drvShowAll: false,
 };
 
@@ -226,6 +227,7 @@ function rerender(v) { if (!v || S.view === v) render(); renderNav(); }
 function enter(v) {
   if (v === "main" && !S.healthLoaded) loadHealth();
   if (v === "clean" && !S.junk && !S.junkBusy) scanJunk();
+  if (v === "clean" && !S.dl && !S.dlBusy) scanDl();
   if (v === "startup" && !S.startup) loadStartup();
   if (v === "updates" && !S.updates && !S.updLoading) loadUpdates();
   if (v === "speed" && !S.procs) loadProcs();
@@ -286,6 +288,42 @@ async function loadProcs() {
 async function loadDrives() {
   try { S.drives = await api("disk.drives"); S.drive = (S.drives.find(d => d.system) || S.drives[0] || {}).root; } catch { S.drives = []; }
   rerender("disk");
+}
+async function scanDl() {
+  S.dlBusy = true; rerender("clean");
+  try {
+    S.dl = await api("dl.scan");
+    S.dlSel = new Set(S.dl.items.filter(i => ["exe", "msi", "msix"].includes(i.ext)).map(i => i.path));
+  } catch (e) { toast(e.message); }
+  S.dlBusy = false; rerender("clean");
+}
+function dlCard() {
+  const items = S.dl ? S.dl.items : null;
+  const selBytes = (items || []).filter(i => S.dlSel.has(i.path)).reduce((a, i) => a + i.size, 0);
+  const extColor = { exe: ["#E3EEFD", "#2563C9"], msi: ["#E3EEFD", "#2563C9"], msix: ["#E3EEFD", "#2563C9"], zip: ["#FDEFD9", "#B86E00"], "7z": ["#FDEFD9", "#B86E00"], rar: ["#FDEFD9", "#B86E00"] };
+  let body;
+  if (S.dlBusy && !items) body = `<div class="empty">${spin}</div>`;
+  else if (!items || !items.length) body = `<div class="empty">${S.dlResult ? esc(S.dlResult) + "<br>" : ""}W Pobranych nie ma instalatorów ani archiwów starszych niż miesiąc.</div>`;
+  else {
+    const root = S.dl.folder.replace(/\\$/, "") + "\\";
+    body = (S.dlResult ? `<div style="padding:0 20px 14px"><div class="banner b-ok">${esc(S.dlResult)}</div></div>` : "") + items.map(i => {
+      const on = S.dlSel.has(i.path), [bg, fg] = extColor[i.ext] || ["#ECEEF1", "#5B6573"];
+      const sub = i.path.startsWith(root) ? i.path.slice(root.length) : i.path;
+      const where = sub.includes("\\") ? "Pobrane\\" + sub.slice(0, sub.lastIndexOf("\\")) + " · " : "";
+      return `<button class="row" style="grid-template-columns:24px 40px minmax(0,1fr) 90px" data-act="dlToggle" data-path="${esc(i.path)}">
+        <span class="chk ${on ? "on" : ""}">${on ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>` : ""}</span>
+        <span class="ico" style="background:${bg};color:${fg};font-size:11px">${esc(i.ext.toUpperCase())}</span>
+        <span style="min-width:0;opacity:${on ? 1 : .6}"><span class="nm">${esc(i.name)}</span><span class="nt">${esc(where)}pobrany ${esc(i.date)} · ${i.days} dni temu</span></span>
+        <span class="num r" style="font-weight:600;opacity:${on ? 1 : .6}">${fb(i.size)}</span></button>`;
+    }).join("");
+  }
+  const all = items && items.length && items.every(i => S.dlSel.has(i.path));
+  return `<section class="card" style="overflow:hidden">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px">
+      <div style="min-width:0;flex:1 1 320px"><h2>Stare instalatory w Pobranych</h2><div class="muted" style="font-size:13px;margin-top:4px">Pliki .exe, .msi, .zip, .7z i .rar starsze niż 30 dni. Instalatory są zaznaczone, archiwa sprawdź sam. Wszystko trafia do Kosza.</div></div>
+      ${items && items.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="dlAll">${all ? "Odznacz wszystko" : "Zaznacz wszystko"}</button>
+      <button class="cta dark" style="height:40px;padding:0 16px" data-act="dlRecycle" ${S.dlSel.size && !S.dlBusy ? "" : "disabled"}>${S.dlBusy ? spin : "Do Kosza (" + fb(selBytes) + ")"}</button></div>` : ""}
+    </div>${body}</section>`;
 }
 async function loadDrvInstalled() { try { S.drvInst = await api("drivers.installed"); } catch (e) { S.drvInst = []; toast(e.message); } rerender("updates"); }
 async function loadApps() { S.apps = null; rerender("apps"); try { S.apps = await api("apps.list"); } catch (e) { S.apps = []; toast(e.message); } rerender("apps"); }
@@ -394,7 +432,8 @@ VIEWS.clean = () => {
   <section class="card" style="overflow:hidden">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;padding:18px 20px"><h2>Co zostanie usunięte</h2><span class="muted" style="font-size:13px">Hasła, historia, zapisy gier i twoje pliki zostają. Pliki w użyciu są pomijane.</span></div>
     ${S.junk ? rows : `<div class="empty">${spin}</div>`}
-  </section>`;
+  </section>
+  ${dlCard()}`;
 };
 
 VIEWS.speed = () => {
@@ -675,6 +714,20 @@ const ACT = {
     S.drvInstalling = d.id; rerender("updates");
     try { const r = await api("drivers.install", { id: d.id }); toast(r.message); if (r.ok) S.drvDone[d.id] = r.reboot ? "wymaga restartu" : "zainstalowano"; } catch (e) { toast(e.message); }
     S.drvInstalling = null; rerender("updates");
+  },
+  dlToggle(el) { const p = el.dataset.path; S.dlSel.has(p) ? S.dlSel.delete(p) : S.dlSel.add(p); rerender("clean"); },
+  dlAll() { const items = S.dl.items; if (items.every(i => S.dlSel.has(i.path))) S.dlSel = new Set(); else S.dlSel = new Set(items.map(i => i.path)); rerender("clean"); },
+  async dlRecycle() {
+    const paths = [...S.dlSel]; if (!paths.length) return;
+    const bytes = S.dl.items.filter(i => S.dlSel.has(i.path)).reduce((a, i) => a + i.size, 0);
+    if (!await confirmBox("Przenieść do Kosza?", `${paths.length} ${paths.length === 1 ? "plik" : paths.length < 5 ? "pliki" : "plików"} (${fb(bytes)}) z Pobranych trafi do Kosza. Jeśli coś okaże się potrzebne, przywrócisz to z Kosza.`, "Przenieś do Kosza")) return;
+    S.dlBusy = true; rerender("clean");
+    try {
+      const r = await api("dl.recycle", { paths });
+      S.dlResult = `Przeniesiono do Kosza ${r.moved} ${r.moved === 1 ? "plik" : "plików"} (${fb(r.bytes)}).${r.skipped ? ` ${r.skipped} pominięto (otwarte albo zmienione).` : ""}`;
+      S.dl.items = S.dl.items.filter(i => !S.dlSel.has(i.path)); S.dlSel = new Set();
+    } catch (e) { toast(e.message); }
+    S.dlBusy = false; rerender("clean"); loadSys();
   },
   drvAll() { S.drvShowAll = !S.drvShowAll; rerender("updates"); },
   openNvidia() { api("open.nvidia").catch(() => {}); },

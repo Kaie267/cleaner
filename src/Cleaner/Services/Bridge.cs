@@ -141,6 +141,13 @@ public sealed class Bridge
                     .Select(p => (p.GetProperty("copy").GetString() ?? "", p.GetProperty("original").GetString() ?? "")).ToList();
                 return await Task.Run(() => DuplicateFinder.Recycle(pairs));
             }
+            case "update.check":
+                return await Updater.CheckAsync();
+            case "update.install":
+            {
+                var ct = NewLongJob();
+                return Pack(await Updater.InstallAsync(pct => Emit("update.progress", new { pct }), ct));
+            }
             case "cancel":
                 _longJob?.Cancel();
                 return true;

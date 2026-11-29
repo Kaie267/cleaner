@@ -111,6 +111,7 @@ button.row:hover{background:#F7F9FB}
   </div>
   <nav id="nav"></nav>
   <div class="side-foot">
+    <div id="sf-upd"></div>
     <div id="sf-sched">Automatyczne czyszczenie: wyłączone</div>
     <div>
       <div style="display:flex;justify-content:space-between"><span>Dysk systemowy</span><span class="v num" id="sf-free">…</span></div>
@@ -193,6 +194,7 @@ const S = {
   dups: null, dupBusy: false, dupProg: 0, dupSel: new Set(), dupResult: null,
   apps: null, appSort: "size", appQ: "", uninstalling: null,
   healthLoaded: false, updLoading: false,
+  app: null, appBusy: false, appPct: 0,
 };
 
 // ---------------------------------------------------------------- navigation
@@ -230,6 +232,17 @@ function enter(v) {
   if (v === "apps" && !S.apps) loadApps();
   if (v === "settings" && !S.settings) loadSettings();
 }
+
+// ---------------------------------------------------------------- self-update
+function renderUpd() {
+  const u = S.app, el = $("#sf-upd"); if (!el) return;
+  if (!u) { el.innerHTML = ""; return; }
+  if (!u.available) { el.innerHTML = `Wersja ${esc(u.current)} · najnowsza`; return; }
+  el.innerHTML = S.appBusy
+    ? `<div style="color:#fff;font-weight:600">Pobieram ${esc(u.latest)}… ${S.appPct}%</div><div class="bar" style="margin-top:6px"><i style="width:${S.appPct}%;background:#7FE0A8"></i></div>`
+    : `<div>Wersja ${esc(u.current)}</div><button class="cta" style="height:36px;padding:0 12px;font-size:13px;margin-top:8px;width:100%;justify-content:center" data-act="updInstall">Aktualizuj do ${esc(u.latest)}</button>`;
+}
+async function checkUpdate() { try { S.app = await api("update.check"); } catch { S.app = null; } renderUpd(); rerender("main"); }
 
 // ---------------------------------------------------------------- loaders
 async function loadSys() {
@@ -307,7 +320,9 @@ VIEWS.main = () => {
       <span class="ico" style="background:${bg};color:${fg}">${svgI(d)}</span>
       <span><span class="muted" style="display:block">${label}</span><span class="big num" style="display:block">${value}</span></span>
       <span style="font-size:13px;font-weight:500;color:${warn ? "#B86E00" : "#0F7A47"}">${state}</span></button>`;
-  return `
+  const updBanner = S.app && S.app.available && !S.appBusy
+    ? `<div class="banner b-info" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><span>Jest nowa wersja Cleanera (${esc(S.app.latest)}). Zaktualizuje się sam i uruchomi ponownie.</span><button class="btn" data-act="updInstall">Aktualizuj teraz</button></div>` : "";
+  return `${updBanner}
   <section class="card hero">
     ${ring(ready ? score / 100 : 0, color, "ocena", ready ? String(score) : "…", 168)}
     <div class="txt">${kicker}
@@ -606,6 +621,11 @@ const ACT = {
   async schedSave() { await saveSched(S.settings.schedule === "off" ? "week" : S.settings.schedule); },
   async restoreToggle() { const v = !S.settings.restorePointBeforeUninstall; await api("settings.restorePoint", { on: v }); S.settings.restorePointBeforeUninstall = v; rerender("settings"); },
   restoreOpen() { api("restore.open").catch(() => {}); },
+  async updInstall() {
+    if (S.appBusy) return; S.appBusy = true; S.appPct = 0; renderUpd(); rerender("main");
+    try { const r = await api("update.install"); toast(r.message); if (r.ok) return; } catch (e) { toast(e.message); }
+    S.appBusy = false; renderUpd(); rerender("main");
+  },
 };
 async function doClean() {
   const ids = [...S.junkSel];
@@ -636,10 +656,11 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => { if (e.target.id === "appq") { S.appQ = e.target.value; const pos = e.target.selectionStart; rerender("apps"); const q = $("#appq"); q.focus(); q.setSelectionRange(pos, pos); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modal").classList.contains("show")) $("#m-no").click(); });
 on("disk.progress", d => { S.anProg = d.n; if (S.view === "disk") { const el = document.querySelector(".empty .num"); if (el) el.textContent = "Przeglądam pliki… " + n0(d.n); } });
+on("update.progress", d => { S.appPct = d.pct; renderUpd(); });
 on("dup.progress", d => { S.dupProg = d.n; if (S.view === "disk") { const el = document.querySelector(".empty .num"); if (el) el.textContent = "Porównuję pliki… " + n0(d.n); } });
 
 // ---------------------------------------------------------------- start
-renderNav(); render(); enter("main"); loadSys(); loadSettings();
+renderNav(); render(); enter("main"); loadSys(); loadSettings(); checkUpdate();
 setInterval(() => { if (S.view === "main" || S.view === "speed") loadSys(); }, 2500);
 </script>
 </body>

@@ -27,7 +27,13 @@ internal static class Program
             }
         }
 
+        Updater.CleanupOld();
         using var single = new Mutex(true, "Cleaner.SingleInstance.7f3a", out bool first);
+        // Right after an update the old copy may still be closing: give it a moment.
+        if (!first && args.Any(a => a == "--updated"))
+        {
+            try { first = single.WaitOne(TimeSpan.FromSeconds(15)); } catch (AbandonedMutexException) { first = true; }
+        }
         if (!first)
         {
             MessageBox.Show("Cleaner jest już uruchomiony.", "Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Information);

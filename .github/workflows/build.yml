@@ -19,7 +19,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Publish
-        run: dotnet publish src/Cleaner/Cleaner.csproj -c Release -o out
+        run: dotnet publish src/Cleaner/Cleaner.csproj -c Release -o out -p:Version=1.0.${{ github.run_number }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
